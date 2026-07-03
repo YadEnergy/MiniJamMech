@@ -14,7 +14,9 @@ namespace MySummerFactory
         private void OnTriggerEnter2D(Collider2D other)
         {
             Rigidbody2D attachedBody = other.attachedRigidbody;
-            if (attachedBody != null && attachedBody.TryGetComponent(out CarPart part))
+            if (attachedBody != null
+                && attachedBody.TryGetComponent(out CarPart part)
+                && !part.IsCarried)
             {
                 Destroy(part.gameObject);
             }

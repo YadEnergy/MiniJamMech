@@ -43,7 +43,9 @@ namespace MySummerFactory
                 player.RegisterConveyor(this);
             }
 
-            if (attachedBody.TryGetComponent(out CarPart part) && partRiders.Add(part))
+            if (attachedBody.TryGetComponent(out CarPart part)
+                && !part.IsCarried
+                && partRiders.Add(part))
             {
                 part.RegisterConveyor(this);
             }
@@ -88,6 +90,14 @@ namespace MySummerFactory
 
             playerRiders.Clear();
             partRiders.Clear();
+        }
+
+        public void ReleasePart(CarPart part)
+        {
+            if (part != null)
+            {
+                partRiders.Remove(part);
+            }
         }
     }
 }
