@@ -15,6 +15,7 @@ namespace MySummerFactory
 
         private readonly HashSet<PlayerController> playerRiders = new HashSet<PlayerController>();
         private readonly HashSet<CarPart> partRiders = new HashSet<CarPart>();
+        private readonly HashSet<CarController> carRiders = new HashSet<CarController>();
 
         public Vector2 Velocity => direction.sqrMagnitude > 0f
             ? direction.normalized * speed
@@ -49,6 +50,11 @@ namespace MySummerFactory
             {
                 part.RegisterConveyor(this);
             }
+
+            if (attachedBody.TryGetComponent(out CarController car) && carRiders.Add(car))
+            {
+                car.RegisterConveyor(this);
+            }
         }
 
         private void OnTriggerExit2D(Collider2D other)
@@ -67,6 +73,11 @@ namespace MySummerFactory
             if (attachedBody.TryGetComponent(out CarPart part) && partRiders.Remove(part))
             {
                 part.UnregisterConveyor(this);
+            }
+
+            if (attachedBody.TryGetComponent(out CarController car) && carRiders.Remove(car))
+            {
+                car.UnregisterConveyor(this);
             }
         }
 
@@ -88,8 +99,17 @@ namespace MySummerFactory
                 }
             }
 
+            foreach (CarController car in carRiders)
+            {
+                if (car != null)
+                {
+                    car.UnregisterConveyor(this);
+                }
+            }
+
             playerRiders.Clear();
             partRiders.Clear();
+            carRiders.Clear();
         }
 
         public void ReleasePart(CarPart part)
@@ -97,6 +117,14 @@ namespace MySummerFactory
             if (part != null)
             {
                 partRiders.Remove(part);
+            }
+        }
+
+        public void ReleaseCar(CarController car)
+        {
+            if (car != null)
+            {
+                carRiders.Remove(car);
             }
         }
     }
