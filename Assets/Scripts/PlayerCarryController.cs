@@ -11,15 +11,32 @@ namespace MySummerFactory
         [SerializeField, Min(0f)]
         private float pickupRadius = 1.4f;
 
+        [SerializeField, Min(0f)]
+        private float installRadius = 1.6f;
+
         [SerializeField]
         private Transform carryPoint;
 
         [SerializeField]
         private TMP_Text carriedPartText;
 
+        [SerializeField]
+        private TMP_Text interactionPromptText;
+
+        [SerializeField]
+        private TMP_Text warningMessageText;
+
+        [SerializeField, Min(0f)]
+        private float warningDuration = 2f;
+
         private readonly List<Collider2D> nearbyColliders = new List<Collider2D>(16);
         private ContactFilter2D pickupFilter;
         private CarPart carriedPart;
+        private float clearWarningTime;
+
+        public bool IsCarrying => carriedPart != null;
+        public CarPart CarriedPart => carriedPart;
+        public PartType? CarriedPartType => carriedPart != null ? carriedPart.PartType : null;
 
         private void Awake()
         {
@@ -30,10 +47,21 @@ namespace MySummerFactory
             };
 
             UpdateCarriedPartText();
+            SetInteractionPrompt(string.Empty);
+            SetWarningMessage(string.Empty);
         }
 
         private void Update()
         {
+            UpdateInteractionPrompt();
+
+            if (warningMessageText != null
+                && warningMessageText.text.Length > 0
+                && Time.time >= clearWarningTime)
+            {
+                SetWarningMessage(string.Empty);
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -42,7 +70,7 @@ namespace MySummerFactory
 
             if (keyboard.eKey.wasPressedThisFrame)
             {
-                TryPickUpNearestPart();
+                HandleInteractPressed();
             }
 
             if (keyboard.fKey.wasPressedThisFrame)
@@ -51,11 +79,29 @@ namespace MySummerFactory
             }
         }
 
-        private void TryPickUpNearestPart()
+        private void HandleInteractPressed()
+        {
+            if (carriedPart != null)
+            {
+                TryInstallCarriedPart();
+                return;
+            }
+
+            if (!TryPickUpNearestPart())
+            {
+                FindNearbySlots(null, out _, out CarSlot missingSlot, out CarSlot installedSlot);
+                if (missingSlot != null || installedSlot != null)
+                {
+                    ShowWarning("No part carried");
+                }
+            }
+        }
+
+        private bool TryPickUpNearestPart()
         {
             if (carriedPart != null || carryPoint == null)
             {
-                return;
+                return false;
             }
 
             nearbyColliders.Clear();
@@ -86,7 +132,51 @@ namespace MySummerFactory
             {
                 carriedPart = nearestPart;
                 UpdateCarriedPartText();
+                SetWarningMessage(string.Empty);
+                return true;
             }
+
+            return false;
+        }
+
+        private void TryInstallCarriedPart()
+        {
+            FindNearbySlots(
+                carriedPart.PartType,
+                out CarSlot validSlot,
+                out CarSlot missingSlot,
+                out CarSlot installedSlot);
+
+            if (validSlot != null && validSlot.Install())
+            {
+                RemoveCarriedPartAfterInstallation();
+                SetWarningMessage(string.Empty);
+                return;
+            }
+
+            if (installedSlot != null)
+            {
+                ShowWarning("Slot already installed");
+            }
+            else if (missingSlot != null)
+            {
+                ShowWarning("Wrong part");
+            }
+        }
+
+        public bool RemoveCarriedPartAfterInstallation()
+        {
+            if (carriedPart == null)
+            {
+                return false;
+            }
+
+            CarPart installedPart = carriedPart;
+            carriedPart = null;
+            installedPart.DropOrDestroy();
+            UpdateCarriedPartText();
+            SetInteractionPrompt(string.Empty);
+            return true;
         }
 
         private void DestroyCarriedPart()
@@ -100,6 +190,99 @@ namespace MySummerFactory
             carriedPart = null;
             partToDestroy.DropOrDestroy();
             UpdateCarriedPartText();
+            SetInteractionPrompt(string.Empty);
+        }
+
+        private void UpdateInteractionPrompt()
+        {
+            if (carriedPart == null)
+            {
+                SetInteractionPrompt(string.Empty);
+                return;
+            }
+
+            FindNearbySlots(carriedPart.PartType, out CarSlot validSlot, out _, out _);
+            SetInteractionPrompt(validSlot == null
+                ? string.Empty
+                : $"Press E to install {validSlot.RequiredPartType}");
+        }
+
+        private void FindNearbySlots(
+            PartType? carriedType,
+            out CarSlot validSlot,
+            out CarSlot nearestMissingSlot,
+            out CarSlot nearestInstalledSlot)
+        {
+            validSlot = null;
+            nearestMissingSlot = null;
+            nearestInstalledSlot = null;
+
+            float validDistanceSquared = float.PositiveInfinity;
+            float missingDistanceSquared = float.PositiveInfinity;
+            float installedDistanceSquared = float.PositiveInfinity;
+
+            nearbyColliders.Clear();
+            Physics2D.OverlapCircle(transform.position, installRadius, pickupFilter, nearbyColliders);
+
+            foreach (Collider2D nearbyCollider in nearbyColliders)
+            {
+                if (!nearbyCollider.TryGetComponent(out CarSlot slot))
+                {
+                    continue;
+                }
+
+                float distanceSquared = (slot.transform.position - transform.position).sqrMagnitude;
+
+                if (slot.IsInstalled)
+                {
+                    bool isRelevantInstalledSlot = !carriedType.HasValue
+                        || slot.RequiredPartType == carriedType.Value;
+
+                    if (isRelevantInstalledSlot && distanceSquared < installedDistanceSquared)
+                    {
+                        installedDistanceSquared = distanceSquared;
+                        nearestInstalledSlot = slot;
+                    }
+
+                    continue;
+                }
+
+                if (distanceSquared < missingDistanceSquared)
+                {
+                    missingDistanceSquared = distanceSquared;
+                    nearestMissingSlot = slot;
+                }
+
+                if (carriedType.HasValue
+                    && slot.CanInstall(carriedType.Value)
+                    && distanceSquared < validDistanceSquared)
+                {
+                    validDistanceSquared = distanceSquared;
+                    validSlot = slot;
+                }
+            }
+        }
+
+        private void ShowWarning(string message)
+        {
+            SetWarningMessage(message);
+            clearWarningTime = Time.time + warningDuration;
+        }
+
+        private void SetInteractionPrompt(string message)
+        {
+            if (interactionPromptText != null && interactionPromptText.text != message)
+            {
+                interactionPromptText.text = message;
+            }
+        }
+
+        private void SetWarningMessage(string message)
+        {
+            if (warningMessageText != null && warningMessageText.text != message)
+            {
+                warningMessageText.text = message;
+            }
         }
 
         private void UpdateCarriedPartText()

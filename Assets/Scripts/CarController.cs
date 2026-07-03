@@ -14,6 +14,7 @@ namespace MySummerFactory
         private Rigidbody2D body;
 
         public bool IsActiveCar { get; private set; }
+        public IReadOnlyList<CarSlot> Slots => slots;
 
         public bool IsComplete
         {
@@ -92,6 +93,37 @@ namespace MySummerFactory
         public void SetAsActiveCar()
         {
             IsActiveCar = true;
+        }
+
+        public CarSlot FindNearestInteractableSlot(
+            Vector2 worldPosition,
+            float maxDistance,
+            PartType partType)
+        {
+            CarSlot nearestSlot = null;
+            float nearestDistanceSquared = maxDistance * maxDistance;
+
+            if (slots == null)
+            {
+                return nearestSlot;
+            }
+
+            foreach (CarSlot slot in slots)
+            {
+                if (slot == null || !slot.CanInstall(partType))
+                {
+                    continue;
+                }
+
+                float distanceSquared = ((Vector2)slot.transform.position - worldPosition).sqrMagnitude;
+                if (distanceSquared <= nearestDistanceSquared)
+                {
+                    nearestDistanceSquared = distanceSquared;
+                    nearestSlot = slot;
+                }
+            }
+
+            return nearestSlot;
         }
 
         public void RegisterConveyor(ConveyorBelt conveyor)

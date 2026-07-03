@@ -3,6 +3,7 @@ using UnityEngine;
 namespace MySummerFactory
 {
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(Collider2D))]
     public sealed class CarSlot : MonoBehaviour
     {
         [SerializeField]
@@ -30,10 +31,47 @@ namespace MySummerFactory
                 installedVisual.SetActive(IsInstalled);
             }
 
-            if (missingHighlight != null)
+            SetMissingHighlightVisible(!IsInstalled);
+        }
+
+        public bool CanInstall(PartType partType)
+        {
+            return !IsInstalled && partType == requiredPartType;
+        }
+
+        public bool Install()
+        {
+            if (IsInstalled)
             {
-                missingHighlight.SetActive(!IsInstalled);
+                return false;
             }
+
+            IsInstalled = true;
+
+            if (installedVisual != null)
+            {
+                installedVisual.SetActive(true);
+            }
+
+            SetMissingHighlightVisible(false);
+            return true;
+        }
+
+        private void SetMissingHighlightVisible(bool isVisible)
+        {
+            if (missingHighlight == null)
+            {
+                return;
+            }
+
+            if (missingHighlight == gameObject
+                && missingHighlight.TryGetComponent(out SpriteRenderer highlightRenderer))
+            {
+                highlightRenderer.enabled = isVisible;
+                return;
+            }
+
+            missingHighlight.SetActive(isVisible);
         }
     }
 }
