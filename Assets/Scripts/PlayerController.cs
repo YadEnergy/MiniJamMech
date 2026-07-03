@@ -13,6 +13,7 @@ namespace MySummerFactory
         private readonly HashSet<ConveyorBelt> activeConveyors = new HashSet<ConveyorBelt>();
         private Rigidbody2D body;
         private Vector2 moveInput;
+        private bool inputEnabled = true;
 
         private void Awake()
         {
@@ -23,6 +24,12 @@ namespace MySummerFactory
 
         private void Update()
         {
+            if (!inputEnabled)
+            {
+                moveInput = Vector2.zero;
+                return;
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -40,6 +47,12 @@ namespace MySummerFactory
 
         private void FixedUpdate()
         {
+            if (!inputEnabled)
+            {
+                body.linearVelocity = Vector2.zero;
+                return;
+            }
+
             Vector2 conveyorVelocity = Vector2.zero;
 
             foreach (ConveyorBelt conveyor in activeConveyors)
@@ -66,6 +79,17 @@ namespace MySummerFactory
             if (conveyor != null)
             {
                 activeConveyors.Remove(conveyor);
+            }
+        }
+
+        public void SetInputEnabled(bool isEnabled)
+        {
+            inputEnabled = isEnabled;
+
+            if (!inputEnabled)
+            {
+                moveInput = Vector2.zero;
+                body.linearVelocity = Vector2.zero;
             }
         }
 

@@ -14,7 +14,31 @@ namespace MySummerFactory
         private Rigidbody2D body;
 
         public bool IsActiveCar { get; private set; }
+        public bool HasBeenEvaluated { get; private set; }
         public IReadOnlyList<CarSlot> Slots => slots;
+
+        public int InitialMissingPartsCount
+        {
+            get
+            {
+                int missingCount = 0;
+
+                if (slots == null)
+                {
+                    return missingCount;
+                }
+
+                foreach (CarSlot slot in slots)
+                {
+                    if (slot != null && slot.StartsMissing)
+                    {
+                        missingCount++;
+                    }
+                }
+
+                return missingCount;
+            }
+        }
 
         public bool IsComplete
         {
@@ -93,6 +117,17 @@ namespace MySummerFactory
         public void SetAsActiveCar()
         {
             IsActiveCar = true;
+        }
+
+        public bool TryMarkEvaluated()
+        {
+            if (HasBeenEvaluated)
+            {
+                return false;
+            }
+
+            HasBeenEvaluated = true;
+            return true;
         }
 
         public CarSlot FindNearestInteractableSlot(

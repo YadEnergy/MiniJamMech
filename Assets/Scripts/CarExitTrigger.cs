@@ -9,6 +9,9 @@ namespace MySummerFactory
         [SerializeField]
         private CarSpawner carSpawner;
 
+        [SerializeField]
+        private GameManager gameManager;
+
         private void Reset()
         {
             GetComponent<BoxCollider2D>().isTrigger = true;
@@ -19,6 +22,12 @@ namespace MySummerFactory
             Rigidbody2D attachedBody = other.attachedRigidbody;
             if (attachedBody != null && attachedBody.TryGetComponent(out CarController car))
             {
+                if (carSpawner == null || carSpawner.ActiveCar != car)
+                {
+                    return;
+                }
+
+                gameManager?.RegisterCarExited(car);
                 carSpawner?.NotifyCarExited(car);
             }
         }

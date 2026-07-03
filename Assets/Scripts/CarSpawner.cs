@@ -20,12 +20,13 @@ namespace MySummerFactory
         private CarController activeCar;
         private float nextSpawnTime;
         private bool waitingToSpawn;
+        private bool spawningEnabled = true;
 
         public CarController ActiveCar => activeCar;
 
         private void Start()
         {
-            if (spawnOnStart)
+            if (spawnOnStart && spawningEnabled)
             {
                 SpawnRandomCar();
             }
@@ -33,7 +34,10 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (activeCar == null && waitingToSpawn && Time.time >= nextSpawnTime)
+            if (spawningEnabled
+                && activeCar == null
+                && waitingToSpawn
+                && Time.time >= nextSpawnTime)
             {
                 SpawnRandomCar();
             }
@@ -49,13 +53,23 @@ namespace MySummerFactory
             car.PrepareForExit();
             Destroy(car.gameObject);
             activeCar = null;
-            waitingToSpawn = true;
-            nextSpawnTime = Time.time + delayBeforeNextCar;
+            waitingToSpawn = spawningEnabled;
+            if (spawningEnabled)
+            {
+                nextSpawnTime = Time.time + delayBeforeNextCar;
+            }
+        }
+
+        public void StopSpawning()
+        {
+            spawningEnabled = false;
+            waitingToSpawn = false;
         }
 
         private void SpawnRandomCar()
         {
-            if (activeCar != null
+            if (!spawningEnabled
+                || activeCar != null
                 || spawnPoint == null
                 || carPrefabs == null
                 || carPrefabs.Length == 0)

@@ -16,10 +16,16 @@ namespace MySummerFactory
         private readonly HashSet<PlayerController> playerRiders = new HashSet<PlayerController>();
         private readonly HashSet<CarPart> partRiders = new HashSet<CarPart>();
         private readonly HashSet<CarController> carRiders = new HashSet<CarController>();
+        private bool movementEnabled = true;
 
-        public Vector2 Velocity => direction.sqrMagnitude > 0f
+        public Vector2 Velocity => movementEnabled && direction.sqrMagnitude > 0f
             ? direction.normalized * speed
             : Vector2.zero;
+
+        public void SetMovementEnabled(bool isEnabled)
+        {
+            movementEnabled = isEnabled;
+        }
 
         private void Reset()
         {

@@ -26,6 +26,9 @@ namespace MySummerFactory
         [SerializeField]
         private TMP_Text warningMessageText;
 
+        [SerializeField]
+        private GameUI gameUI;
+
         [SerializeField, Min(0f)]
         private float warningDuration = 2f;
 
@@ -33,6 +36,7 @@ namespace MySummerFactory
         private ContactFilter2D pickupFilter;
         private CarPart carriedPart;
         private float clearWarningTime;
+        private bool inputEnabled = true;
 
         public bool IsCarrying => carriedPart != null;
         public CarPart CarriedPart => carriedPart;
@@ -53,6 +57,11 @@ namespace MySummerFactory
 
         private void Update()
         {
+            if (!inputEnabled)
+            {
+                return;
+            }
+
             UpdateInteractionPrompt();
 
             if (warningMessageText != null
@@ -179,6 +188,17 @@ namespace MySummerFactory
             return true;
         }
 
+        public void SetInputEnabled(bool isEnabled)
+        {
+            inputEnabled = isEnabled;
+
+            if (!inputEnabled)
+            {
+                SetInteractionPrompt(string.Empty);
+                SetWarningMessage(string.Empty);
+            }
+        }
+
         private void DestroyCarriedPart()
         {
             if (carriedPart == null)
@@ -271,6 +291,12 @@ namespace MySummerFactory
 
         private void SetInteractionPrompt(string message)
         {
+            if (gameUI != null)
+            {
+                gameUI.SetInteractionPrompt(message);
+                return;
+            }
+
             if (interactionPromptText != null && interactionPromptText.text != message)
             {
                 interactionPromptText.text = message;
@@ -279,6 +305,12 @@ namespace MySummerFactory
 
         private void SetWarningMessage(string message)
         {
+            if (gameUI != null)
+            {
+                gameUI.SetWarningMessage(message);
+                return;
+            }
+
             if (warningMessageText != null && warningMessageText.text != message)
             {
                 warningMessageText.text = message;
@@ -287,6 +319,12 @@ namespace MySummerFactory
 
         private void UpdateCarriedPartText()
         {
+            if (gameUI != null)
+            {
+                gameUI.SetCarriedPart(carriedPart != null ? carriedPart.PartType : null);
+                return;
+            }
+
             if (carriedPartText != null)
             {
                 carriedPartText.text = carriedPart == null
