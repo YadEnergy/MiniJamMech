@@ -13,7 +13,8 @@ namespace MySummerFactory
         [SerializeField, Min(0f)]
         private float speed = 2f;
 
-        private readonly HashSet<PlayerController> riders = new HashSet<PlayerController>();
+        private readonly HashSet<PlayerController> playerRiders = new HashSet<PlayerController>();
+        private readonly HashSet<CarPart> partRiders = new HashSet<CarPart>();
 
         public Vector2 Velocity => direction.sqrMagnitude > 0f
             ? direction.normalized * speed
@@ -31,23 +32,45 @@ namespace MySummerFactory
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (TryGetPlayer(other, out PlayerController player) && riders.Add(player))
+            Rigidbody2D attachedBody = other.attachedRigidbody;
+            if (attachedBody == null)
+            {
+                return;
+            }
+
+            if (attachedBody.TryGetComponent(out PlayerController player) && playerRiders.Add(player))
             {
                 player.RegisterConveyor(this);
+            }
+
+            if (attachedBody.TryGetComponent(out CarPart part) && partRiders.Add(part))
+            {
+                part.RegisterConveyor(this);
             }
         }
 
         private void OnTriggerExit2D(Collider2D other)
         {
-            if (TryGetPlayer(other, out PlayerController player) && riders.Remove(player))
+            Rigidbody2D attachedBody = other.attachedRigidbody;
+            if (attachedBody == null)
+            {
+                return;
+            }
+
+            if (attachedBody.TryGetComponent(out PlayerController player) && playerRiders.Remove(player))
             {
                 player.UnregisterConveyor(this);
+            }
+
+            if (attachedBody.TryGetComponent(out CarPart part) && partRiders.Remove(part))
+            {
+                part.UnregisterConveyor(this);
             }
         }
 
         private void OnDisable()
         {
-            foreach (PlayerController player in riders)
+            foreach (PlayerController player in playerRiders)
             {
                 if (player != null)
                 {
@@ -55,17 +78,16 @@ namespace MySummerFactory
                 }
             }
 
-            riders.Clear();
-        }
+            foreach (CarPart part in partRiders)
+            {
+                if (part != null)
+                {
+                    part.UnregisterConveyor(this);
+                }
+            }
 
-        private static bool TryGetPlayer(Collider2D other, out PlayerController player)
-        {
-            Rigidbody2D attachedBody = other.attachedRigidbody;
-            player = attachedBody != null
-                ? attachedBody.GetComponent<PlayerController>()
-                : null;
-
-            return player != null;
+            playerRiders.Clear();
+            partRiders.Clear();
         }
     }
 }
