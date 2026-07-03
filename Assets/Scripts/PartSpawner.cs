@@ -19,6 +19,7 @@ namespace MySummerFactory
 
         private float nextSpawnTime;
         private int spawnIndex;
+        private bool spawningEnabled = true;
 
         private void OnEnable()
         {
@@ -29,13 +30,18 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (Time.time < nextSpawnTime)
+            if (!spawningEnabled || Time.time < nextSpawnTime)
             {
                 return;
             }
 
             SpawnNextPart();
             nextSpawnTime = Time.time + spawnInterval;
+        }
+
+        public void StopSpawning()
+        {
+            spawningEnabled = false;
         }
 
         private void SpawnNextPart()
