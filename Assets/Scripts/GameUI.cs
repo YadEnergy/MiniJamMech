@@ -39,6 +39,9 @@ namespace MySummerFactory
         [SerializeField]
         private Button restartButton;
 
+        [SerializeField]
+        private GameObject qtePanel;
+
         [Header("UI Input")]
         [SerializeField]
         private InputSystemUIInputModule uiInputModule;
@@ -65,6 +68,11 @@ namespace MySummerFactory
             if (gameOverPanel != null)
             {
                 gameOverPanel.SetActive(false);
+            }
+
+            if (qtePanel != null)
+            {
+                qtePanel.SetActive(false);
             }
 
             if (lossMessageText != null)
@@ -125,6 +133,11 @@ namespace MySummerFactory
         {
             SetInteractionPrompt(string.Empty);
             SetWarningMessage(string.Empty);
+
+            if (qtePanel != null)
+            {
+                qtePanel.SetActive(false);
+            }
 
             if (finalScoreText != null)
             {

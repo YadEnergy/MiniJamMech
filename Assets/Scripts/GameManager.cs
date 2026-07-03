@@ -36,6 +36,9 @@ namespace MySummerFactory
         [SerializeField]
         private PlayerCarryController playerCarryController;
 
+        [SerializeField]
+        private QTEController qteController;
+
         public int CurrentScore { get; private set; }
         public int CurrentStrikes { get; private set; }
         public int MaxStrikes => maxStrikes;
@@ -105,6 +108,7 @@ namespace MySummerFactory
             }
 
             IsGameOver = true;
+            qteController?.CancelActiveQTE(false);
             carSpawner?.StopSpawning();
 
             if (partSpawners != null)
