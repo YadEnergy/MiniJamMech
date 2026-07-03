@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,6 +10,7 @@ namespace MySummerFactory
         [SerializeField, Min(0f)]
         private float moveSpeed = 5f;
 
+        private readonly HashSet<ConveyorBelt> activeConveyors = new HashSet<ConveyorBelt>();
         private Rigidbody2D body;
         private Vector2 moveInput;
 
@@ -38,12 +40,39 @@ namespace MySummerFactory
 
         private void FixedUpdate()
         {
-            body.linearVelocity = moveInput * moveSpeed;
+            Vector2 conveyorVelocity = Vector2.zero;
+
+            foreach (ConveyorBelt conveyor in activeConveyors)
+            {
+                if (conveyor != null && conveyor.isActiveAndEnabled)
+                {
+                    conveyorVelocity += conveyor.Velocity;
+                }
+            }
+
+            body.linearVelocity = (moveInput * moveSpeed) + conveyorVelocity;
+        }
+
+        public void RegisterConveyor(ConveyorBelt conveyor)
+        {
+            if (conveyor != null)
+            {
+                activeConveyors.Add(conveyor);
+            }
+        }
+
+        public void UnregisterConveyor(ConveyorBelt conveyor)
+        {
+            if (conveyor != null)
+            {
+                activeConveyors.Remove(conveyor);
+            }
         }
 
         private void OnDisable()
         {
             moveInput = Vector2.zero;
+            activeConveyors.Clear();
 
             if (body != null)
             {
