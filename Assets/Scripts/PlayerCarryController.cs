@@ -29,6 +29,9 @@ namespace MySummerFactory
         [SerializeField]
         private GameUI gameUI;
 
+        [SerializeField]
+        private QTEController qteController;
+
         [SerializeField, Min(0f)]
         private float warningDuration = 2f;
 
@@ -37,6 +40,8 @@ namespace MySummerFactory
         private CarPart carriedPart;
         private float clearWarningTime;
         private bool inputEnabled = true;
+        private bool qteInProgress;
+        private CarSlot qteTargetSlot;
 
         public bool IsCarrying => carriedPart != null;
         public CarPart CarriedPart => carriedPart;
@@ -57,7 +62,7 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (!inputEnabled)
+            if (!inputEnabled || qteInProgress)
             {
                 return;
             }
@@ -92,7 +97,7 @@ namespace MySummerFactory
         {
             if (carriedPart != null)
             {
-                TryInstallCarriedPart();
+                TryStartInstallationQTE();
                 return;
             }
 
@@ -148,7 +153,7 @@ namespace MySummerFactory
             return false;
         }
 
-        private void TryInstallCarriedPart()
+        private void TryStartInstallationQTE()
         {
             FindNearbySlots(
                 carriedPart.PartType,
@@ -156,9 +161,29 @@ namespace MySummerFactory
                 out CarSlot missingSlot,
                 out CarSlot installedSlot);
 
-            if (validSlot != null && validSlot.Install())
+            if (validSlot != null)
             {
-                RemoveCarriedPartAfterInstallation();
+                if (qteController == null)
+                {
+                    ShowWarning("QTE unavailable");
+                    return;
+                }
+
+                qteInProgress = true;
+                qteTargetSlot = validSlot;
+
+                if (!qteController.StartQTE(
+                        validSlot,
+                        HandleQTESuccess,
+                        HandleQTEFailure,
+                        HandleQTECancelled))
+                {
+                    qteInProgress = false;
+                    qteTargetSlot = null;
+                    return;
+                }
+
+                SetInteractionPrompt(string.Empty);
                 SetWarningMessage(string.Empty);
                 return;
             }
@@ -171,6 +196,39 @@ namespace MySummerFactory
             {
                 ShowWarning("Wrong part");
             }
+        }
+
+        private void HandleQTESuccess()
+        {
+            CarSlot slot = qteTargetSlot;
+            qteInProgress = false;
+            qteTargetSlot = null;
+
+            if (slot == null
+                || carriedPart == null
+                || !slot.CanInstall(carriedPart.PartType)
+                || !slot.Install())
+            {
+                ShowWarning("Try again");
+                return;
+            }
+
+            RemoveCarriedPartAfterInstallation();
+            SetWarningMessage(string.Empty);
+        }
+
+        private void HandleQTEFailure()
+        {
+            qteInProgress = false;
+            qteTargetSlot = null;
+            ShowWarning("Try again");
+        }
+
+        private void HandleQTECancelled()
+        {
+            qteInProgress = false;
+            qteTargetSlot = null;
+            SetInteractionPrompt(string.Empty);
         }
 
         public bool RemoveCarriedPartAfterInstallation()

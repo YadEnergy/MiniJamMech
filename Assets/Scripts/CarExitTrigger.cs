@@ -12,6 +12,9 @@ namespace MySummerFactory
         [SerializeField]
         private GameManager gameManager;
 
+        [SerializeField]
+        private QTEController qteController;
+
         private void Reset()
         {
             GetComponent<BoxCollider2D>().isTrigger = true;
@@ -27,6 +30,7 @@ namespace MySummerFactory
                     return;
                 }
 
+                qteController?.CancelForCar(car);
                 gameManager?.RegisterCarExited(car);
                 carSpawner?.NotifyCarExited(car);
             }

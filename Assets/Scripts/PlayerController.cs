@@ -14,6 +14,7 @@ namespace MySummerFactory
         private Rigidbody2D body;
         private Vector2 moveInput;
         private bool inputEnabled = true;
+        private bool inputLocked;
 
         private void Awake()
         {
@@ -24,7 +25,7 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (!inputEnabled)
+            if (!inputEnabled || inputLocked)
             {
                 moveInput = Vector2.zero;
                 return;
@@ -47,7 +48,7 @@ namespace MySummerFactory
 
         private void FixedUpdate()
         {
-            if (!inputEnabled)
+            if (!inputEnabled || inputLocked)
             {
                 body.linearVelocity = Vector2.zero;
                 return;
@@ -87,6 +88,17 @@ namespace MySummerFactory
             inputEnabled = isEnabled;
 
             if (!inputEnabled)
+            {
+                moveInput = Vector2.zero;
+                body.linearVelocity = Vector2.zero;
+            }
+        }
+
+        public void SetInputLocked(bool isLocked)
+        {
+            inputLocked = isLocked;
+
+            if (inputLocked)
             {
                 moveInput = Vector2.zero;
                 body.linearVelocity = Vector2.zero;
