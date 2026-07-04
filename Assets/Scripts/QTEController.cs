@@ -1,15 +1,29 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace MySummerFactory
 {
+    public enum QTEType
+    {
+        TimingBar,
+        PumpGauge
+    }
+
     [DisallowMultipleComponent]
     public sealed class QTEController : MonoBehaviour
     {
         [Header("QTE UI")]
         [SerializeField]
         private GameObject qtePanel;
+
+        [SerializeField]
+        private GameObject timingBarRoot;
+
+        [SerializeField]
+        private TMP_Text instructionText;
 
         [SerializeField]
         private RectTransform marker;
@@ -30,6 +44,29 @@ namespace MySummerFactory
         [SerializeField]
         private bool randomizeSuccessZone = true;
 
+        [Header("Pump Gauge UI")]
+        [SerializeField]
+        private GameObject pumpGaugeRoot;
+
+        [SerializeField]
+        private Image pumpGaugeFill;
+
+        [Header("Pump Gauge")]
+        [SerializeField, Range(0f, 1f)]
+        private float pumpStartValue = 0.5f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float pumpPressGain = 0.06f;
+
+        [SerializeField, Min(0f)]
+        private float pumpDrainPerSecond = 0.2f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float pumpSuccessValue = 1f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float pumpFailValue;
+
         [Header("Gameplay References")]
         [SerializeField]
         private PlayerController playerController;
@@ -44,6 +81,8 @@ namespace MySummerFactory
         private CarController targetCar;
         private float markerPosition;
         private float markerDirection = 1f;
+        private float pumpValue;
+        private QTEType activeQTEType;
 
         public bool IsActive { get; private set; }
         public CarController TargetCar => targetCar;
@@ -72,13 +111,13 @@ namespace MySummerFactory
                 return;
             }
 
-            MoveMarker();
-
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            if (activeQTEType == QTEType.PumpGauge)
             {
-                ResolveAttempt();
+                UpdatePumpGauge();
+                return;
             }
+
+            UpdateTimingBar();
         }
 
         public bool StartQTE(
@@ -108,13 +147,20 @@ namespace MySummerFactory
             cancelCallback = onCancelled;
             markerPosition = 0f;
             markerDirection = 1f;
+            activeQTEType = GetQTETypeForPart(slot.RequiredPartType);
             IsActive = true;
 
-            PositionSuccessZone();
-            UpdateMarkerVisual();
+            ConfigureActiveQTE();
             SetPanelVisible(true);
             playerController?.SetInputLocked(true);
             return true;
+        }
+
+        public QTEType GetQTETypeForPart(PartType partType)
+        {
+            return partType == PartType.Wheel
+                ? QTEType.PumpGauge
+                : QTEType.TimingBar;
         }
 
         public void CancelForCar(CarController car)
@@ -135,6 +181,87 @@ namespace MySummerFactory
 
             Action callback = cancelCallback;
             ResetState(unlockPlayer);
+            callback?.Invoke();
+        }
+
+        private void ConfigureActiveQTE()
+        {
+            bool usePumpGauge = activeQTEType == QTEType.PumpGauge;
+
+            if (timingBarRoot != null)
+            {
+                timingBarRoot.SetActive(!usePumpGauge);
+            }
+
+            if (pumpGaugeRoot != null)
+            {
+                pumpGaugeRoot.SetActive(usePumpGauge);
+            }
+
+            if (instructionText != null)
+            {
+                instructionText.text = usePumpGauge
+                    ? "Mash SPACE to tighten the wheel"
+                    : "Press SPACE in the zone";
+            }
+
+            if (usePumpGauge)
+            {
+                pumpValue = Mathf.Clamp(pumpStartValue, pumpFailValue, pumpSuccessValue);
+                UpdatePumpGaugeVisual();
+                return;
+            }
+
+            PositionSuccessZone();
+            UpdateMarkerVisual();
+        }
+
+        private void UpdateTimingBar()
+        {
+            MoveMarker();
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            {
+                ResolveTimingBarAttempt();
+            }
+        }
+
+        private void UpdatePumpGauge()
+        {
+            pumpValue -= pumpDrainPerSecond * Time.deltaTime;
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            {
+                pumpValue += pumpPressGain;
+            }
+
+            pumpValue = Mathf.Clamp01(pumpValue);
+            UpdatePumpGaugeVisual();
+
+            if (pumpValue >= pumpSuccessValue)
+            {
+                ResolvePumpGauge(true);
+            }
+            else if (pumpValue <= pumpFailValue)
+            {
+                ResolvePumpGauge(false);
+            }
+        }
+
+        private void UpdatePumpGaugeVisual()
+        {
+            if (pumpGaugeFill != null)
+            {
+                pumpGaugeFill.fillAmount = pumpValue;
+            }
+        }
+
+        private void ResolvePumpGauge(bool succeeded)
+        {
+            Action callback = succeeded ? successCallback : failureCallback;
+            ResetState(true);
             callback?.Invoke();
         }
 
@@ -190,7 +317,7 @@ namespace MySummerFactory
             successZone.anchoredPosition = position;
         }
 
-        private void ResolveAttempt()
+        private void ResolveTimingBarAttempt()
         {
             bool succeeded = marker != null
                 && successZone != null
@@ -241,6 +368,11 @@ namespace MySummerFactory
             markerSpeed = Mathf.Max(0.01f, markerSpeed);
             successZoneSize = Mathf.Clamp(successZoneSize, 0.05f, 1f);
             markerRange = Mathf.Max(1f, markerRange);
+            pumpFailValue = Mathf.Clamp(pumpFailValue, 0f, 0.99f);
+            pumpSuccessValue = Mathf.Clamp(pumpSuccessValue, pumpFailValue + 0.01f, 1f);
+            pumpStartValue = Mathf.Clamp(pumpStartValue, pumpFailValue, pumpSuccessValue);
+            pumpPressGain = Mathf.Clamp01(pumpPressGain);
+            pumpDrainPerSecond = Mathf.Max(0f, pumpDrainPerSecond);
         }
     }
 }
