@@ -4468,8 +4468,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.CarSpawner
   carPrefabs:
   - {fileID: 100004, guid: a1515e0f28db441abfb8da57dc522101, type: 3}
-  - {fileID: 100004, guid: a252d8705cde45f6b55929422ce31202, type: 3}
-  - {fileID: 100004, guid: a353aeef8792488baab049e8ecfe2303, type: 3}
+  - {fileID: 100004, guid: a9a441963c7af274c8ef2e22073664ce, type: 3}
+  - {fileID: 100004, guid: 06ba06bc0fd724d45887c09f4d1187dc, type: 3}
   spawnPoint: {fileID: 801001}
   delayBeforeNextCar: 2
   spawnOnStart: 1
