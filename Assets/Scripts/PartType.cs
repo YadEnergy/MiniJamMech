@@ -3,8 +3,8 @@ namespace MySummerFactory
     public enum PartType
     {
         Wheel,
-        Bumper,
-        Roof,
+        Door,
+        Trunk,
         Hood
     }
 }

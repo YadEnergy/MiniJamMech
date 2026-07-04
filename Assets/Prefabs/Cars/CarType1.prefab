@@ -961,7 +961,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f111474485cb4482a91e46a2983c0677, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.CarSlot
-  requiredPartType: 1
+  requiredPartType: 3
   installedVisual: {fileID: 122000}
   missingHighlight: {fileID: 132000}
   startsMissing: 1
@@ -1116,7 +1116,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f111474485cb4482a91e46a2983c0677, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.CarSlot
-  requiredPartType: 2
+  requiredPartType: 1
   installedVisual: {fileID: 123000}
   missingHighlight: {fileID: 133000}
   startsMissing: 0
@@ -1271,7 +1271,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f111474485cb4482a91e46a2983c0677, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.CarSlot
-  requiredPartType: 3
+  requiredPartType: 2
   installedVisual: {fileID: 124000}
   missingHighlight: {fileID: 134000}
   startsMissing: 0
