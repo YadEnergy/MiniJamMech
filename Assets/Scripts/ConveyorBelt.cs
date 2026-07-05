@@ -52,6 +52,7 @@ namespace MySummerFactory
 
             if (attachedBody.TryGetComponent(out CarPart part)
                 && !part.IsCarried
+                && !part.IsParkedAtConveyorEnd
                 && partRiders.Add(part))
             {
                 part.RegisterConveyor(this);

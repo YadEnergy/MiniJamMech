@@ -15,9 +15,11 @@ namespace MySummerFactory
         private Collider2D partCollider;
         private SpriteRenderer partRenderer;
         private int looseSortingOrder;
+        private PartEndBuffer currentEndBuffer;
 
         public PartType PartType => partType;
         public bool IsCarried { get; private set; }
+        public bool IsParkedAtConveyorEnd { get; private set; }
 
         private void Awake()
         {
@@ -35,7 +37,7 @@ namespace MySummerFactory
 
         private void FixedUpdate()
         {
-            if (IsCarried)
+            if (IsCarried || IsParkedAtConveyorEnd)
             {
                 return;
             }
@@ -60,18 +62,8 @@ namespace MySummerFactory
                 return false;
             }
 
-            ConveyorBelt[] conveyors = new ConveyorBelt[activeConveyors.Count];
-            activeConveyors.CopyTo(conveyors);
-
-            foreach (ConveyorBelt conveyor in conveyors)
-            {
-                if (conveyor != null)
-                {
-                    conveyor.ReleasePart(this);
-                }
-            }
-
-            activeConveyors.Clear();
+            ReleaseEndBuffer();
+            ReleaseAllConveyors();
             IsCarried = true;
             body.linearVelocity = Vector2.zero;
             body.simulated = false;
@@ -100,6 +92,29 @@ namespace MySummerFactory
             }
         }
 
+        public bool TryParkAtConveyorEnd(PartEndBuffer endBuffer, Vector3 waitingPosition)
+        {
+            if (endBuffer == null || IsCarried || IsParkedAtConveyorEnd)
+            {
+                return false;
+            }
+
+            ReleaseAllConveyors();
+            currentEndBuffer = endBuffer;
+            IsParkedAtConveyorEnd = true;
+            body.linearVelocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            body.position = waitingPosition;
+            return true;
+        }
+
+        public bool IsWaitingInBuffer(PartEndBuffer endBuffer)
+        {
+            return !IsCarried
+                && IsParkedAtConveyorEnd
+                && currentEndBuffer == endBuffer;
+        }
+
         public void RegisterConveyor(ConveyorBelt conveyor)
         {
             if (conveyor != null)
@@ -118,11 +133,40 @@ namespace MySummerFactory
 
         private void OnDisable()
         {
+            ReleaseEndBuffer();
             activeConveyors.Clear();
 
             if (body != null && body.simulated)
             {
                 body.linearVelocity = Vector2.zero;
+            }
+        }
+
+        private void ReleaseAllConveyors()
+        {
+            ConveyorBelt[] conveyors = new ConveyorBelt[activeConveyors.Count];
+            activeConveyors.CopyTo(conveyors);
+
+            foreach (ConveyorBelt conveyor in conveyors)
+            {
+                if (conveyor != null)
+                {
+                    conveyor.ReleasePart(this);
+                }
+            }
+
+            activeConveyors.Clear();
+        }
+
+        private void ReleaseEndBuffer()
+        {
+            PartEndBuffer endBuffer = currentEndBuffer;
+            currentEndBuffer = null;
+            IsParkedAtConveyorEnd = false;
+
+            if (endBuffer != null)
+            {
+                endBuffer.ReleaseWaitingPart(this);
             }
         }
     }
