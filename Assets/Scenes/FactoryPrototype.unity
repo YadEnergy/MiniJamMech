@@ -222,7 +222,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: 
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -1113,7 +1113,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7b7dc97d30274c04b4f15d5c633d586a, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.PlayerController
   moveSpeed: 5
 --- !u!114 &400006
@@ -1126,7 +1126,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e62d1a34b6024fc2a84361af01889e3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.PlayerCarryController
   pickupRadius: 1.4
   installRadius: 1.6
@@ -1317,7 +1317,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c4f2ef39478a4e9da2185f968fe80d87, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ConveyorBelt
   direction: {x: 1, y: 0}
   speed: 2
@@ -3788,6 +3788,7 @@ GameObject:
   - component: {fileID: 763002}
   - component: {fileID: 763003}
   - component: {fileID: 763004}
+  - component: {fileID: 910200001}
   m_Layer: 5
   m_Name: RestartButton
   m_TagString: Untagged
@@ -5745,6 +5746,7 @@ GameObject:
   - component: {fileID: 125187691}
   - component: {fileID: 125187690}
   - component: {fileID: 125187689}
+  - component: {fileID: 910200002}
   m_Layer: 5
   m_Name: PauseSettingsButton
   m_TagString: Untagged
@@ -6090,6 +6092,7 @@ GameObject:
   - component: {fileID: 738123393}
   - component: {fileID: 738123392}
   - component: {fileID: 738123391}
+  - component: {fileID: 910200003}
   m_Layer: 5
   m_Name: MainMenuButton
   m_TagString: Untagged
@@ -6396,6 +6399,7 @@ GameObject:
   - component: {fileID: 1349992889}
   - component: {fileID: 1349992888}
   - component: {fileID: 1349992887}
+  - component: {fileID: 910200004}
   m_Layer: 5
   m_Name: ContinueButton
   m_TagString: Untagged
@@ -6945,6 +6949,70 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1824899092}
   m_CullTransparentMesh: 1
+--- !u!114 &910200001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 763000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
+--- !u!114 &910200002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 125187687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
+--- !u!114 &910200003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738123389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
+--- !u!114 &910200004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1349992885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

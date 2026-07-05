@@ -47,7 +47,6 @@ namespace MySummerFactory
         private float buttonStagger = 0.06f;
 
         private Sequence pauseSequence;
-        private Tween feedbackTween;
         private bool isTransitioning;
 
         public static bool IsPaused { get; private set; }
@@ -201,25 +200,6 @@ namespace MySummerFactory
         public void ShowSettingsPlaceholder()
         {
             Debug.Log("Settings are not implemented yet");
-
-            if (settingsButton == null)
-            {
-                return;
-            }
-
-            try
-            {
-                feedbackTween?.Kill();
-                settingsButton.transform.localScale = Vector3.one;
-                feedbackTween = settingsButton.transform
-                    .DOPunchScale(Vector3.one * 0.08f, 0.25f, 6, 0.5f)
-                    .SetUpdate(true);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"Settings feedback animation skipped: {exception.Message}");
-                settingsButton.transform.localScale = Vector3.one;
-            }
         }
 
         public void ReturnToMainMenu()
@@ -335,9 +315,7 @@ namespace MySummerFactory
         private void KillTweens()
         {
             pauseSequence?.Kill();
-            feedbackTween?.Kill();
             pauseSequence = null;
-            feedbackTween = null;
         }
 
         private void OnDestroy()

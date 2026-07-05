@@ -150,7 +150,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b10a1f1d1ae34fa1816bc8c78d8ab910, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.MainMenuController
   menuCanvasGroup: {fileID: 402441531}
   titleTransform: {fileID: 1646772435}
@@ -188,7 +188,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
   m_IgnoreReversedGraphics: 1
   m_BlockingObjects: 0
@@ -205,7 +205,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
@@ -415,6 +415,7 @@ GameObject:
   - component: {fileID: 705857025}
   - component: {fileID: 705857028}
   - component: {fileID: 705857024}
+  - component: {fileID: 910100001}
   m_Layer: 5
   m_Name: StartGameButton
   m_TagString: Untagged
@@ -686,6 +687,7 @@ GameObject:
   - component: {fileID: 1146613719}
   - component: {fileID: 1146613722}
   - component: {fileID: 1146613718}
+  - component: {fileID: 910100002}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -1115,6 +1117,7 @@ GameObject:
   - component: {fileID: 2012021354}
   - component: {fileID: 2012021357}
   - component: {fileID: 2012021353}
+  - component: {fileID: 910100003}
   m_Layer: 5
   m_Name: QuitGameButton
   m_TagString: Untagged
@@ -1452,6 +1455,54 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910100001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705857023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
+--- !u!114 &910100002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1146613717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
+--- !u!114 &910100003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2012021352}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e10d4a4a4d174cd4a49efbfcb0bde243, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ButtonTweenFeedback
+  hoverScale: 1.05
+  pressedScale: 0.95
+  transitionDuration: 0.12
+  clickPunchStrength: 0.08
+  clickPunchDuration: 0.2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

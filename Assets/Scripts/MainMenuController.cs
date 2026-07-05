@@ -52,7 +52,6 @@ namespace MySummerFactory
             new List<InputActionReference>(10);
 
         private Sequence introSequence;
-        private Tween feedbackTween;
 
         private void Awake()
         {
@@ -84,25 +83,6 @@ namespace MySummerFactory
         public void ShowSettingsPlaceholder()
         {
             Debug.Log("Settings are not implemented yet");
-
-            if (settingsButton == null)
-            {
-                return;
-            }
-
-            try
-            {
-                feedbackTween?.Kill();
-                settingsButton.transform.localScale = Vector3.one;
-                feedbackTween = settingsButton.transform
-                    .DOPunchScale(Vector3.one * 0.08f, 0.25f, 6, 0.5f)
-                    .SetUpdate(true);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"Settings feedback animation skipped: {exception.Message}");
-                settingsButton.transform.localScale = Vector3.one;
-            }
         }
 
         public void QuitGame()
@@ -276,7 +256,6 @@ namespace MySummerFactory
         private void OnDestroy()
         {
             introSequence?.Kill();
-            feedbackTween?.Kill();
 
             foreach (InputActionReference actionReference in runtimeActionReferences)
             {
