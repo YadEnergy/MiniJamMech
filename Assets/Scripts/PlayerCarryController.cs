@@ -62,7 +62,7 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (!inputEnabled || qteInProgress)
+            if (!inputEnabled || qteInProgress || PauseMenuController.IsPaused)
             {
                 return;
             }

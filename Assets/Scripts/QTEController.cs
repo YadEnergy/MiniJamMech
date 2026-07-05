@@ -169,7 +169,7 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (!IsActive)
+            if (!IsActive || PauseMenuController.IsPaused)
             {
                 return;
             }

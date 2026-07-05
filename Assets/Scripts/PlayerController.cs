@@ -25,7 +25,7 @@ namespace MySummerFactory
 
         private void Update()
         {
-            if (!inputEnabled || inputLocked)
+            if (!inputEnabled || inputLocked || PauseMenuController.IsPaused)
             {
                 moveInput = Vector2.zero;
                 return;
@@ -48,7 +48,7 @@ namespace MySummerFactory
 
         private void FixedUpdate()
         {
-            if (!inputEnabled || inputLocked)
+            if (!inputEnabled || inputLocked || PauseMenuController.IsPaused)
             {
                 body.linearVelocity = Vector2.zero;
                 return;
