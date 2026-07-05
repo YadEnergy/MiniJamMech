@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace MySummerFactory
 {
@@ -10,17 +11,50 @@ namespace MySummerFactory
         [SerializeField]
         private Vector2 direction = Vector2.right;
 
+        [Header("Speed")]
+        [FormerlySerializedAs("speed")]
         [SerializeField, Min(0f)]
-        private float speed = 2f;
+        private float startSpeed = 2f;
+
+        [Header("Acceleration")]
+        [SerializeField]
+        private bool acceleratesOverTime;
+
+        [SerializeField, Min(0f)]
+        private float accelerationPerSecond = 0.02f;
+
+        [SerializeField, Min(0f)]
+        private float maxSpeed = 3f;
 
         private readonly HashSet<PlayerController> playerRiders = new HashSet<PlayerController>();
         private readonly HashSet<CarPart> partRiders = new HashSet<CarPart>();
         private readonly HashSet<CarController> carRiders = new HashSet<CarController>();
         private bool movementEnabled = true;
+        private float currentSpeed;
 
         public Vector2 Velocity => movementEnabled && direction.sqrMagnitude > 0f
-            ? direction.normalized * speed
+            ? direction.normalized * currentSpeed
             : Vector2.zero;
+
+        public float CurrentSpeed => movementEnabled ? currentSpeed : 0f;
+
+        private void Awake()
+        {
+            currentSpeed = startSpeed;
+        }
+
+        private void Update()
+        {
+            if (!movementEnabled || !acceleratesOverTime || currentSpeed >= maxSpeed)
+            {
+                return;
+            }
+
+            currentSpeed = Mathf.MoveTowards(
+                currentSpeed,
+                maxSpeed,
+                accelerationPerSecond * Time.deltaTime);
+        }
 
         public void SetMovementEnabled(bool isEnabled)
         {
@@ -34,7 +68,9 @@ namespace MySummerFactory
 
         private void OnValidate()
         {
-            speed = Mathf.Max(0f, speed);
+            startSpeed = Mathf.Max(0f, startSpeed);
+            accelerationPerSecond = Mathf.Max(0f, accelerationPerSecond);
+            maxSpeed = Mathf.Max(startSpeed, maxSpeed);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
