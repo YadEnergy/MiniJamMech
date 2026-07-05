@@ -16,6 +16,8 @@ namespace MySummerFactory
         private bool inputEnabled = true;
         private bool inputLocked;
 
+        public Vector2 MoveInput => moveInput;
+
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
