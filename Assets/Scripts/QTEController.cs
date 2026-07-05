@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,12 +11,21 @@ namespace MySummerFactory
     {
         TimingBar,
         PumpGauge,
-        Align
+        Align,
+        Sequence
     }
 
     [DisallowMultipleComponent]
     public sealed class QTEController : MonoBehaviour
     {
+        private static readonly Key[] AllowedSequenceKeys =
+        {
+            Key.W,
+            Key.A,
+            Key.S,
+            Key.D
+        };
+
         [Header("QTE UI")]
         [SerializeField]
         private GameObject qtePanel;
@@ -83,25 +93,45 @@ namespace MySummerFactory
 
         [Header("Align")]
         [SerializeField, Min(0f)]
-        private float alignDriftSpeed = 0.35f;
+        private float alignZoneMoveSpeedMin = 0.25f;
 
         [SerializeField, Min(0f)]
-        private float alignPlayerControlSpeed = 0.65f;
+        private float alignZoneMoveSpeedMax = 0.55f;
 
         [SerializeField, Min(0.01f)]
-        private float alignDirectionChangeMinTime = 0.25f;
+        private float alignZoneDirectionChangeMinTime = 0.25f;
 
         [SerializeField, Min(0.01f)]
-        private float alignDirectionChangeMaxTime = 0.8f;
-
-        [SerializeField, Min(0.1f)]
-        private float alignRequiredHoldTime = 4f;
+        private float alignZoneDirectionChangeMaxTime = 0.9f;
 
         [SerializeField, Range(0.01f, 0.49f)]
-        private float alignSuccessZoneHalfWidth = 0.15f;
+        private float alignZoneHalfWidth = 0.15f;
+
+        [SerializeField, Min(0f)]
+        private float alignPlayerMarkerSpeed = 0.75f;
+
+        [SerializeField, Range(-1f, 1f)]
+        private float alignPlayerMarkerStartPosition;
+
+        [SerializeField, Min(0.1f)]
+        private float alignRequiredTotalHoldTime = 4f;
 
         [SerializeField, Min(1f)]
         private float alignMarkerRange = 560f;
+
+        [Header("Sequence UI")]
+        [SerializeField]
+        private GameObject sequenceRoot;
+
+        [SerializeField]
+        private TMP_Text sequenceStepsText;
+
+        [SerializeField]
+        private TMP_Text sequenceProgressText;
+
+        [Header("Sequence")]
+        [SerializeField, Min(1)]
+        private int sequenceLength = 5;
 
         [Header("Gameplay References")]
         [SerializeField]
@@ -119,9 +149,14 @@ namespace MySummerFactory
         private float markerDirection = 1f;
         private float pumpValue;
         private float alignMarkerPosition;
-        private float alignDriftDirection;
-        private float alignNextDirectionChangeTime;
+        private float alignZonePosition;
+        private float alignZoneDirection;
+        private float alignZoneSpeed;
+        private float alignNextZoneDirectionChangeTime;
         private float alignHoldTime;
+        private readonly StringBuilder sequenceBuilder = new StringBuilder(96);
+        private Key[] sequenceKeys;
+        private int sequenceIndex;
         private QTEType activeQTEType;
 
         public bool IsActive { get; private set; }
@@ -151,6 +186,13 @@ namespace MySummerFactory
                 return;
             }
 
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.xKey.wasPressedThisFrame)
+            {
+                ResolveActiveQTE(false);
+                return;
+            }
+
             if (activeQTEType == QTEType.PumpGauge)
             {
                 UpdatePumpGauge();
@@ -160,6 +202,12 @@ namespace MySummerFactory
             if (activeQTEType == QTEType.Align)
             {
                 UpdateAlign();
+                return;
+            }
+
+            if (activeQTEType == QTEType.Sequence)
+            {
+                UpdateSequence();
                 return;
             }
 
@@ -210,6 +258,8 @@ namespace MySummerFactory
                     return QTEType.PumpGauge;
                 case PartType.Door:
                     return QTEType.Align;
+                case PartType.Trunk:
+                    return QTEType.Sequence;
                 default:
                     return QTEType.TimingBar;
             }
@@ -240,6 +290,7 @@ namespace MySummerFactory
         {
             bool usePumpGauge = activeQTEType == QTEType.PumpGauge;
             bool useAlign = activeQTEType == QTEType.Align;
+            bool useSequence = activeQTEType == QTEType.Sequence;
             bool useTimingBar = activeQTEType == QTEType.TimingBar;
 
             if (timingBarRoot != null)
@@ -257,19 +308,28 @@ namespace MySummerFactory
                 alignRoot.SetActive(useAlign);
             }
 
+            if (sequenceRoot != null)
+            {
+                sequenceRoot.SetActive(useSequence);
+            }
+
             if (instructionText != null)
             {
                 if (usePumpGauge)
                 {
-                    instructionText.text = "Mash SPACE to tighten the wheel";
+                    instructionText.text = "Mash SPACE to tighten   X: Cancel";
                 }
                 else if (useAlign)
                 {
-                    instructionText.text = "Use A / D to keep the marker in the zone";
+                    instructionText.text = "A / D: Follow green   X: Cancel";
+                }
+                else if (useSequence)
+                {
+                    instructionText.text = "W/A/S/D: Press sequence   X: Cancel";
                 }
                 else
                 {
-                    instructionText.text = "Press SPACE in the zone";
+                    instructionText.text = "SPACE: Stop in zone   X: Cancel";
                 }
             }
 
@@ -283,6 +343,12 @@ namespace MySummerFactory
             if (useAlign)
             {
                 ConfigureAlign();
+                return;
+            }
+
+            if (useSequence)
+            {
+                GenerateNewSequence();
                 return;
             }
 
@@ -334,20 +400,22 @@ namespace MySummerFactory
 
         private void ConfigureAlign()
         {
-            alignMarkerPosition = 0f;
-            alignDriftDirection = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            alignMarkerPosition = Mathf.Clamp(alignPlayerMarkerStartPosition, -1f, 1f);
+            alignZonePosition = UnityEngine.Random.Range(
+                -1f + alignZoneHalfWidth,
+                1f - alignZoneHalfWidth);
+            alignZoneDirection = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            alignZoneSpeed = UnityEngine.Random.Range(
+                alignZoneMoveSpeedMin,
+                alignZoneMoveSpeedMax);
             alignHoldTime = 0f;
-            ScheduleAlignDirectionChange();
+            ScheduleAlignZoneDirectionChange();
 
             if (alignSuccessZone != null)
             {
                 Vector2 size = alignSuccessZone.sizeDelta;
-                size.x = alignMarkerRange * alignSuccessZoneHalfWidth * 2f;
+                size.x = alignMarkerRange * alignZoneHalfWidth;
                 alignSuccessZone.sizeDelta = size;
-
-                Vector2 position = alignSuccessZone.anchoredPosition;
-                position.x = 0f;
-                alignSuccessZone.anchoredPosition = position;
             }
 
             UpdateAlignVisuals();
@@ -355,53 +423,69 @@ namespace MySummerFactory
 
         private void UpdateAlign()
         {
-            if (Time.time >= alignNextDirectionChangeTime)
-            {
-                alignDriftDirection *= -1f;
-                ScheduleAlignDirectionChange();
-            }
-
             Keyboard keyboard = Keyboard.current;
-            float playerDirection = 0f;
+            UpdateAlignZoneMotion();
 
+            float playerDirection = 0f;
             if (keyboard != null)
             {
                 playerDirection = (keyboard.dKey.isPressed ? 1f : 0f)
                     - (keyboard.aKey.isPressed ? 1f : 0f);
             }
 
-            float velocity = (alignDriftDirection * alignDriftSpeed)
-                + (playerDirection * alignPlayerControlSpeed);
-            alignMarkerPosition += velocity * Time.deltaTime;
+            alignMarkerPosition += playerDirection * alignPlayerMarkerSpeed * Time.deltaTime;
+            alignMarkerPosition = Mathf.Clamp(alignMarkerPosition, -1f, 1f);
 
-            if (alignMarkerPosition < -1f || alignMarkerPosition > 1f)
-            {
-                ResolveActiveQTE(false);
-                return;
-            }
-
-            if (Mathf.Abs(alignMarkerPosition) <= alignSuccessZoneHalfWidth)
+            if (Mathf.Abs(alignMarkerPosition - alignZonePosition) <= alignZoneHalfWidth)
             {
                 alignHoldTime += Time.deltaTime;
-            }
-            else
-            {
-                alignHoldTime = 0f;
             }
 
             UpdateAlignVisuals();
 
-            if (alignHoldTime >= alignRequiredHoldTime)
+            if (alignHoldTime >= alignRequiredTotalHoldTime)
             {
                 ResolveActiveQTE(true);
             }
         }
 
-        private void ScheduleAlignDirectionChange()
+        private void UpdateAlignZoneMotion()
         {
-            alignNextDirectionChangeTime = Time.time + UnityEngine.Random.Range(
-                alignDirectionChangeMinTime,
-                alignDirectionChangeMaxTime);
+            if (Time.time >= alignNextZoneDirectionChangeTime)
+            {
+                if (UnityEngine.Random.value < 0.75f)
+                {
+                    alignZoneDirection *= -1f;
+                }
+
+                alignZoneSpeed = UnityEngine.Random.Range(
+                    alignZoneMoveSpeedMin,
+                    alignZoneMoveSpeedMax);
+                ScheduleAlignZoneDirectionChange();
+            }
+
+            alignZonePosition += alignZoneDirection * alignZoneSpeed * Time.deltaTime;
+
+            float minimumZonePosition = -1f + alignZoneHalfWidth;
+            float maximumZonePosition = 1f - alignZoneHalfWidth;
+
+            if (alignZonePosition <= minimumZonePosition)
+            {
+                alignZonePosition = minimumZonePosition;
+                alignZoneDirection = 1f;
+            }
+            else if (alignZonePosition >= maximumZonePosition)
+            {
+                alignZonePosition = maximumZonePosition;
+                alignZoneDirection = -1f;
+            }
+        }
+
+        private void ScheduleAlignZoneDirectionChange()
+        {
+            alignNextZoneDirectionChangeTime = Time.time + UnityEngine.Random.Range(
+                alignZoneDirectionChangeMinTime,
+                alignZoneDirectionChangeMaxTime);
         }
 
         private void UpdateAlignVisuals()
@@ -413,11 +497,168 @@ namespace MySummerFactory
                 alignMarker.anchoredPosition = position;
             }
 
+            if (alignSuccessZone != null)
+            {
+                Vector2 position = alignSuccessZone.anchoredPosition;
+                position.x = alignZonePosition * alignMarkerRange * 0.5f;
+                alignSuccessZone.anchoredPosition = position;
+            }
+
             if (alignProgressText != null)
             {
-                float displayedHoldTime = Mathf.Min(alignHoldTime, alignRequiredHoldTime);
+                float displayedHoldTime = Mathf.Min(
+                    alignHoldTime,
+                    alignRequiredTotalHoldTime);
                 alignProgressText.text =
-                    $"Hold: {displayedHoldTime:0.0} / {alignRequiredHoldTime:0.0}";
+                    $"Hold total: {displayedHoldTime:0.0} / {alignRequiredTotalHoldTime:0.0}";
+            }
+        }
+
+        private void GenerateNewSequence()
+        {
+            Key[] previousSequence = sequenceKeys;
+            Key[] newSequence = new Key[sequenceLength];
+            int generationAttempts = 0;
+
+            do
+            {
+                for (int i = 0; i < newSequence.Length; i++)
+                {
+                    newSequence[i] = AllowedSequenceKeys[
+                        UnityEngine.Random.Range(0, AllowedSequenceKeys.Length)];
+                }
+
+                generationAttempts++;
+            }
+            while (SequencesMatch(previousSequence, newSequence) && generationAttempts < 8);
+
+            if (SequencesMatch(previousSequence, newSequence) && newSequence.Length > 0)
+            {
+                newSequence[0] = newSequence[0] == Key.W ? Key.A : Key.W;
+            }
+
+            sequenceKeys = newSequence;
+            sequenceIndex = 0;
+
+            UpdateSequenceVisuals();
+        }
+
+        private static bool SequencesMatch(Key[] first, Key[] second)
+        {
+            if (first == null || second == null || first.Length != second.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < first.Length; i++)
+            {
+                if (first[i] != second[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void UpdateSequence()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !TryGetSequenceInput(keyboard, out Key pressedKey))
+            {
+                return;
+            }
+
+            if (sequenceKeys == null
+                || sequenceKeys.Length == 0
+                || sequenceIndex >= sequenceKeys.Length)
+            {
+                GenerateNewSequence();
+                return;
+            }
+
+            if (pressedKey != sequenceKeys[sequenceIndex])
+            {
+                GenerateNewSequence();
+                return;
+            }
+
+            sequenceIndex++;
+            UpdateSequenceVisuals();
+
+            if (sequenceIndex >= sequenceKeys.Length)
+            {
+                ResolveActiveQTE(true);
+            }
+        }
+
+        private static bool TryGetSequenceInput(Keyboard keyboard, out Key pressedKey)
+        {
+            if (keyboard.wKey.wasPressedThisFrame)
+            {
+                pressedKey = Key.W;
+                return true;
+            }
+
+            if (keyboard.aKey.wasPressedThisFrame)
+            {
+                pressedKey = Key.A;
+                return true;
+            }
+
+            if (keyboard.sKey.wasPressedThisFrame)
+            {
+                pressedKey = Key.S;
+                return true;
+            }
+
+            if (keyboard.dKey.wasPressedThisFrame)
+            {
+                pressedKey = Key.D;
+                return true;
+            }
+
+            pressedKey = Key.None;
+            return false;
+        }
+
+        private void UpdateSequenceVisuals()
+        {
+            if (sequenceStepsText != null)
+            {
+                sequenceBuilder.Clear();
+
+                if (sequenceKeys != null)
+                {
+                    for (int i = 0; i < sequenceKeys.Length; i++)
+                    {
+                        if (i > 0)
+                        {
+                            sequenceBuilder.Append("   ");
+                        }
+
+                        string color = i < sequenceIndex
+                            ? "#33E64C"
+                            : i == sequenceIndex
+                                ? "#FFCC33"
+                                : "#FFFFFF";
+
+                        sequenceBuilder
+                            .Append("<color=")
+                            .Append(color)
+                            .Append(">[ ")
+                            .Append(sequenceKeys[i])
+                            .Append(" ]</color>");
+                    }
+                }
+
+                sequenceStepsText.text = sequenceBuilder.ToString();
+            }
+
+            if (sequenceProgressText != null)
+            {
+                int totalSteps = sequenceKeys != null ? sequenceKeys.Length : sequenceLength;
+                sequenceProgressText.text = $"Progress: {sequenceIndex} / {totalSteps}";
             }
         }
 
@@ -536,18 +777,25 @@ namespace MySummerFactory
             pumpStartValue = Mathf.Clamp(pumpStartValue, pumpFailValue, pumpSuccessValue);
             pumpPressGain = Mathf.Clamp01(pumpPressGain);
             pumpDrainPerSecond = Mathf.Max(0f, pumpDrainPerSecond);
-            alignDriftSpeed = Mathf.Max(0f, alignDriftSpeed);
-            alignPlayerControlSpeed = Mathf.Max(0f, alignPlayerControlSpeed);
-            alignDirectionChangeMinTime = Mathf.Max(0.01f, alignDirectionChangeMinTime);
-            alignDirectionChangeMaxTime = Mathf.Max(
-                alignDirectionChangeMinTime,
-                alignDirectionChangeMaxTime);
-            alignRequiredHoldTime = Mathf.Max(0.1f, alignRequiredHoldTime);
-            alignSuccessZoneHalfWidth = Mathf.Clamp(
-                alignSuccessZoneHalfWidth,
+            alignZoneMoveSpeedMin = Mathf.Max(0f, alignZoneMoveSpeedMin);
+            alignZoneMoveSpeedMax = Mathf.Max(
+                alignZoneMoveSpeedMin,
+                alignZoneMoveSpeedMax);
+            alignZoneDirectionChangeMinTime = Mathf.Max(
                 0.01f,
-                0.49f);
+                alignZoneDirectionChangeMinTime);
+            alignZoneDirectionChangeMaxTime = Mathf.Max(
+                alignZoneDirectionChangeMinTime,
+                alignZoneDirectionChangeMaxTime);
+            alignZoneHalfWidth = Mathf.Clamp(alignZoneHalfWidth, 0.01f, 0.49f);
+            alignPlayerMarkerSpeed = Mathf.Max(0f, alignPlayerMarkerSpeed);
+            alignPlayerMarkerStartPosition = Mathf.Clamp(
+                alignPlayerMarkerStartPosition,
+                -1f,
+                1f);
+            alignRequiredTotalHoldTime = Mathf.Max(0.1f, alignRequiredTotalHoldTime);
             alignMarkerRange = Mathf.Max(1f, alignMarkerRange);
+            sequenceLength = Mathf.Max(1, sequenceLength);
         }
     }
 }
