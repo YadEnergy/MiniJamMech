@@ -151,6 +151,7 @@ namespace MySummerFactory
                 carriedPart = nearestPart;
                 UpdateCarriedPartText();
                 SetWarningMessage(string.Empty);
+                GameAudioManager.Instance?.PlayPickupPart();
                 return true;
             }
 
@@ -217,7 +218,11 @@ namespace MySummerFactory
                 return;
             }
 
-            RemoveCarriedPartAfterInstallation();
+            if (RemoveCarriedPartAfterInstallation())
+            {
+                GameAudioManager.Instance?.PlayInstallPart();
+            }
+
             SetWarningMessage(string.Empty);
         }
 
@@ -271,6 +276,7 @@ namespace MySummerFactory
             CarPart partToDestroy = carriedPart;
             carriedPart = null;
             partToDestroy.DropOrDestroy();
+            GameAudioManager.Instance?.PlayThrowPart();
             UpdateCarriedPartText();
             SetInteractionPrompt(string.Empty);
         }

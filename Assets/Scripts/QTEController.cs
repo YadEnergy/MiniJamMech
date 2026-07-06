@@ -119,6 +119,9 @@ namespace MySummerFactory
         [SerializeField, Min(0f)]
         private float alignPlayerMarkerSpeed = 0.75f;
 
+        [SerializeField, Min(0.01f)]
+        private float doorAlignSoundCooldown = 0.12f;
+
         [SerializeField, Range(-1f, 1f)]
         private float alignPlayerMarkerStartPosition;
 
@@ -162,6 +165,7 @@ namespace MySummerFactory
         private float alignZoneDirection;
         private float alignZoneSpeed;
         private float alignNextZoneDirectionChangeTime;
+        private float nextDoorAlignSoundTime;
         private float alignHoldTime;
         private readonly StringBuilder sequenceBuilder = new StringBuilder(96);
         private Key[] sequenceKeys;
@@ -355,6 +359,7 @@ namespace MySummerFactory
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
             {
+                GameAudioManager.Instance?.PlayHoodTimingPress();
                 ResolveTimingBarAttempt();
             }
         }
@@ -367,6 +372,7 @@ namespace MySummerFactory
             if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
             {
                 pumpValue += pumpPressGain;
+                GameAudioManager.Instance?.PlayWheelPumpAction();
             }
 
             pumpValue = Mathf.Clamp01(pumpValue);
@@ -401,6 +407,7 @@ namespace MySummerFactory
                 alignZoneMoveSpeedMin,
                 alignZoneMoveSpeedMax);
             alignHoldTime = 0f;
+            nextDoorAlignSoundTime = Time.time;
             ScheduleAlignZoneDirectionChange();
 
             if (alignSuccessZone != null)
@@ -423,6 +430,13 @@ namespace MySummerFactory
             {
                 playerDirection = (keyboard.dKey.isPressed ? 1f : 0f)
                     - (keyboard.aKey.isPressed ? 1f : 0f);
+            }
+
+            if (!Mathf.Approximately(playerDirection, 0f)
+                && Time.time >= nextDoorAlignSoundTime)
+            {
+                GameAudioManager.Instance?.PlayDoorAlignAction();
+                nextDoorAlignSoundTime = Time.time + doorAlignSoundCooldown;
             }
 
             alignMarkerPosition += playerDirection * alignPlayerMarkerSpeed * Time.deltaTime;
@@ -571,10 +585,12 @@ namespace MySummerFactory
 
             if (pressedKey != sequenceKeys[sequenceIndex])
             {
+                GameAudioManager.Instance?.PlayTrunkSequenceWrong();
                 GenerateNewSequence();
                 return;
             }
 
+            GameAudioManager.Instance?.PlayTrunkSequenceCorrect();
             sequenceIndex++;
             UpdateSequenceVisuals();
 
@@ -810,6 +826,7 @@ namespace MySummerFactory
                 alignZoneDirectionChangeMaxTime);
             alignZoneHalfWidth = Mathf.Clamp(alignZoneHalfWidth, 0.01f, 0.49f);
             alignPlayerMarkerSpeed = Mathf.Max(0f, alignPlayerMarkerSpeed);
+            doorAlignSoundCooldown = Mathf.Max(0.01f, doorAlignSoundCooldown);
             alignPlayerMarkerStartPosition = Mathf.Clamp(
                 alignPlayerMarkerStartPosition,
                 -1f,

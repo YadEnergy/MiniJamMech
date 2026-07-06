@@ -17,6 +17,7 @@ namespace MySummerFactory
         private bool inputLocked;
 
         public Vector2 MoveInput => moveInput;
+        public bool CanMove => inputEnabled && !inputLocked && !PauseMenuController.IsPaused;
 
         private void Awake()
         {
