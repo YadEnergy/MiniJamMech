@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MySummerFactory
@@ -11,18 +12,42 @@ namespace MySummerFactory
         [SerializeField]
         private Transform spawnPoint;
 
+        [SerializeField]
+        private ConveyorBelt carConveyor;
+
+        [SerializeField]
+        private SpriteRenderer playerRenderer;
+
+        [Header("Spawn Timing")]
+        [SerializeField, Min(0.1f)]
+        private float initialSpawnInterval = 20f;
+
+        [SerializeField, Min(0.1f)]
+        private float intervalDecreaseEverySeconds = 60f;
+
         [SerializeField, Min(0f)]
-        private float delayBeforeNextCar = 2f;
+        private float intervalDecreaseAmount = 1f;
+
+        [SerializeField, Min(0.1f)]
+        private float minimumSpawnInterval = 10f;
 
         [SerializeField]
         private bool spawnOnStart = true;
 
-        private CarController activeCar;
-        private float nextSpawnTime;
-        private bool waitingToSpawn;
+        private readonly HashSet<CarController> activeCars = new HashSet<CarController>();
+        private float currentSpawnInterval;
+        private float elapsedGameTime;
+        private float nextIntervalDecreaseTime;
+        private float timeSinceLastSpawn;
         private bool spawningEnabled = true;
 
-        public CarController ActiveCar => activeCar;
+        public int ActiveCarCount => activeCars.Count;
+        public float CurrentSpawnInterval => currentSpawnInterval;
+
+        private void Awake()
+        {
+            ResetSpawnSchedule();
+        }
 
         private void Start()
         {
@@ -30,47 +55,58 @@ namespace MySummerFactory
             {
                 SpawnRandomCar();
             }
+
+            timeSinceLastSpawn = 0f;
         }
 
         private void Update()
         {
-            if (spawningEnabled
-                && activeCar == null
-                && waitingToSpawn
-                && Time.time >= nextSpawnTime)
+            activeCars.RemoveWhere(car => car == null);
+
+            if (!spawningEnabled)
             {
-                SpawnRandomCar();
+                return;
             }
+
+            elapsedGameTime += Time.deltaTime;
+            UpdateSpawnInterval();
+
+            timeSinceLastSpawn += Time.deltaTime;
+            if (timeSinceLastSpawn < currentSpawnInterval)
+            {
+                return;
+            }
+
+            SpawnRandomCar();
+            timeSinceLastSpawn = 0f;
+        }
+
+        public bool IsTrackingCar(CarController car)
+        {
+            return car != null && activeCars.Contains(car);
         }
 
         public void NotifyCarExited(CarController car)
         {
-            if (car == null || car != activeCar)
+            if (car == null || !activeCars.Remove(car))
             {
                 return;
             }
 
             car.PrepareForExit();
             Destroy(car.gameObject);
-            activeCar = null;
-            waitingToSpawn = spawningEnabled;
-            if (spawningEnabled)
-            {
-                nextSpawnTime = Time.time + delayBeforeNextCar;
-            }
         }
 
         public void StopSpawning()
         {
             spawningEnabled = false;
-            waitingToSpawn = false;
         }
 
         private void SpawnRandomCar()
         {
             if (!spawningEnabled
-                || activeCar != null
                 || spawnPoint == null
+                || carConveyor == null
                 || carPrefabs == null
                 || carPrefabs.Length == 0)
             {
@@ -81,19 +117,52 @@ namespace MySummerFactory
             CarController prefab = carPrefabs[prefabIndex];
             if (prefab == null)
             {
-                waitingToSpawn = true;
-                nextSpawnTime = Time.time + delayBeforeNextCar;
                 return;
             }
 
-            activeCar = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation);
-            activeCar.SetAsActiveCar();
-            waitingToSpawn = false;
+            CarController spawnedCar = Instantiate(
+                prefab,
+                spawnPoint.position,
+                spawnPoint.rotation);
+
+            spawnedCar.SetAsActiveCar(carConveyor);
+            activeCars.Add(spawnedCar);
+
+            CarPlayerSortingController sortingController =
+                spawnedCar.GetComponent<CarPlayerSortingController>();
+            sortingController?.Initialize(playerRenderer);
+        }
+
+        private void UpdateSpawnInterval()
+        {
+            while (elapsedGameTime >= nextIntervalDecreaseTime)
+            {
+                currentSpawnInterval = Mathf.Max(
+                    minimumSpawnInterval,
+                    currentSpawnInterval - intervalDecreaseAmount);
+
+                nextIntervalDecreaseTime += intervalDecreaseEverySeconds;
+            }
+        }
+
+        private void ResetSpawnSchedule()
+        {
+            currentSpawnInterval = initialSpawnInterval;
+            elapsedGameTime = 0f;
+            nextIntervalDecreaseTime = intervalDecreaseEverySeconds;
+            timeSinceLastSpawn = 0f;
+            spawningEnabled = true;
         }
 
         private void OnValidate()
         {
-            delayBeforeNextCar = Mathf.Max(0f, delayBeforeNextCar);
+            initialSpawnInterval = Mathf.Max(0.1f, initialSpawnInterval);
+            intervalDecreaseEverySeconds = Mathf.Max(0.1f, intervalDecreaseEverySeconds);
+            intervalDecreaseAmount = Mathf.Max(0f, intervalDecreaseAmount);
+            minimumSpawnInterval = Mathf.Clamp(
+                minimumSpawnInterval,
+                0.1f,
+                initialSpawnInterval);
         }
     }
 }

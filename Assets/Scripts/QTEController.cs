@@ -31,10 +31,19 @@ namespace MySummerFactory
         private GameObject qtePanel;
 
         [SerializeField]
-        private GameObject timingBarRoot;
+        private GameObject wheelPumpGaugePopup;
 
         [SerializeField]
-        private TMP_Text instructionText;
+        private GameObject doorAlignPopup;
+
+        [SerializeField]
+        private GameObject trunkSequencePopup;
+
+        [SerializeField]
+        private GameObject hoodTimingBarPopup;
+
+        [SerializeField]
+        private GameObject timingBarRoot;
 
         [SerializeField]
         private RectTransform marker;
@@ -164,6 +173,7 @@ namespace MySummerFactory
 
         private void Awake()
         {
+            HideAllPopups();
             SetPanelVisible(false);
         }
 
@@ -293,6 +303,8 @@ namespace MySummerFactory
             bool useSequence = activeQTEType == QTEType.Sequence;
             bool useTimingBar = activeQTEType == QTEType.TimingBar;
 
+            ShowOnlyPopup(activeQTEType);
+
             if (timingBarRoot != null)
             {
                 timingBarRoot.SetActive(useTimingBar);
@@ -311,26 +323,6 @@ namespace MySummerFactory
             if (sequenceRoot != null)
             {
                 sequenceRoot.SetActive(useSequence);
-            }
-
-            if (instructionText != null)
-            {
-                if (usePumpGauge)
-                {
-                    instructionText.text = "Mash SPACE to tighten   X: Cancel";
-                }
-                else if (useAlign)
-                {
-                    instructionText.text = "A / D: Follow green   X: Cancel";
-                }
-                else if (useSequence)
-                {
-                    instructionText.text = "W/A/S/D: Press sequence   X: Cancel";
-                }
-                else
-                {
-                    instructionText.text = "SPACE: Stop in zone   X: Cancel";
-                }
             }
 
             if (usePumpGauge)
@@ -764,6 +756,35 @@ namespace MySummerFactory
             if (qtePanel != null)
             {
                 qtePanel.SetActive(isVisible);
+            }
+
+            if (!isVisible)
+            {
+                HideAllPopups();
+            }
+        }
+
+        private void ShowOnlyPopup(QTEType qteType)
+        {
+            SetPopupVisible(wheelPumpGaugePopup, qteType == QTEType.PumpGauge);
+            SetPopupVisible(doorAlignPopup, qteType == QTEType.Align);
+            SetPopupVisible(trunkSequencePopup, qteType == QTEType.Sequence);
+            SetPopupVisible(hoodTimingBarPopup, qteType == QTEType.TimingBar);
+        }
+
+        private void HideAllPopups()
+        {
+            SetPopupVisible(wheelPumpGaugePopup, false);
+            SetPopupVisible(doorAlignPopup, false);
+            SetPopupVisible(trunkSequencePopup, false);
+            SetPopupVisible(hoodTimingBarPopup, false);
+        }
+
+        private static void SetPopupVisible(GameObject popup, bool isVisible)
+        {
+            if (popup != null)
+            {
+                popup.SetActive(isVisible);
             }
         }
 

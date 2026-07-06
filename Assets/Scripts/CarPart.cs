@@ -15,7 +15,9 @@ namespace MySummerFactory
         private Collider2D partCollider;
         private SpriteRenderer partRenderer;
         private int looseSortingOrder;
-        private PartEndBuffer currentEndBuffer;
+        private ConveyorBelt currentWaitingLane;
+        private Vector3 originalLocalScale;
+        private bool hasSavedOriginalScale;
 
         public PartType PartType => partType;
         public bool IsCarried { get; private set; }
@@ -55,14 +57,14 @@ namespace MySummerFactory
             body.linearVelocity = conveyorVelocity;
         }
 
-        public bool PickUp(Transform carryPoint)
+        public bool PickUp(Transform carryPoint, float carriedScaleMultiplier)
         {
             if (IsCarried || carryPoint == null)
             {
                 return false;
             }
 
-            ReleaseEndBuffer();
+            ReleaseWaitingLane();
             ReleaseAllConveyors();
             IsCarried = true;
             body.linearVelocity = Vector2.zero;
@@ -78,9 +80,13 @@ namespace MySummerFactory
                 partRenderer.sortingOrder = Mathf.Max(looseSortingOrder, 15);
             }
 
+            originalLocalScale = transform.localScale;
+            hasSavedOriginalScale = true;
+
             transform.SetParent(carryPoint, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
+            transform.localScale = originalLocalScale * Mathf.Max(0f, carriedScaleMultiplier);
             return true;
         }
 
@@ -88,19 +94,20 @@ namespace MySummerFactory
         {
             if (IsCarried)
             {
+                RestoreOriginalScale();
                 Destroy(gameObject);
             }
         }
 
-        public bool TryParkAtConveyorEnd(PartEndBuffer endBuffer, Vector3 waitingPosition)
+        public bool TryParkAtConveyorEnd(ConveyorBelt lane, Vector3 waitingPosition)
         {
-            if (endBuffer == null || IsCarried || IsParkedAtConveyorEnd)
+            if (lane == null || IsCarried || IsParkedAtConveyorEnd)
             {
                 return false;
             }
 
             ReleaseAllConveyors();
-            currentEndBuffer = endBuffer;
+            currentWaitingLane = lane;
             IsParkedAtConveyorEnd = true;
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
@@ -108,11 +115,11 @@ namespace MySummerFactory
             return true;
         }
 
-        public bool IsWaitingInBuffer(PartEndBuffer endBuffer)
+        public bool IsWaitingAtConveyorEnd(ConveyorBelt lane)
         {
             return !IsCarried
                 && IsParkedAtConveyorEnd
-                && currentEndBuffer == endBuffer;
+                && currentWaitingLane == lane;
         }
 
         public void RegisterConveyor(ConveyorBelt conveyor)
@@ -133,7 +140,7 @@ namespace MySummerFactory
 
         private void OnDisable()
         {
-            ReleaseEndBuffer();
+            ReleaseWaitingLane();
             activeConveyors.Clear();
 
             if (body != null && body.simulated)
@@ -158,16 +165,27 @@ namespace MySummerFactory
             activeConveyors.Clear();
         }
 
-        private void ReleaseEndBuffer()
+        private void ReleaseWaitingLane()
         {
-            PartEndBuffer endBuffer = currentEndBuffer;
-            currentEndBuffer = null;
+            ConveyorBelt waitingLane = currentWaitingLane;
+            currentWaitingLane = null;
             IsParkedAtConveyorEnd = false;
 
-            if (endBuffer != null)
+            if (waitingLane != null)
             {
-                endBuffer.ReleaseWaitingPart(this);
+                waitingLane.ReleaseWaitingPart(this);
             }
+        }
+
+        private void RestoreOriginalScale()
+        {
+            if (!hasSavedOriginalScale)
+            {
+                return;
+            }
+
+            transform.localScale = originalLocalScale;
+            hasSavedOriginalScale = false;
         }
     }
 }

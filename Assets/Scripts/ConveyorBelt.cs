@@ -26,9 +26,19 @@ namespace MySummerFactory
         [SerializeField, Min(0f)]
         private float maxSpeed = 3f;
 
+        [Header("Part Lane End")]
+        [SerializeField]
+        private bool parksPartsAtEnd;
+
+        [SerializeField]
+        private Transform partWaitPoint;
+
+        [SerializeField]
+        private float partEndOffset;
+
         private readonly HashSet<PlayerController> playerRiders = new HashSet<PlayerController>();
         private readonly HashSet<CarPart> partRiders = new HashSet<CarPart>();
-        private readonly HashSet<CarController> carRiders = new HashSet<CarController>();
+        private CarPart waitingPart;
         private bool movementEnabled = true;
         private float currentSpeed;
 
@@ -37,9 +47,11 @@ namespace MySummerFactory
             : Vector2.zero;
 
         public float CurrentSpeed => movementEnabled ? currentSpeed : 0f;
+        public CarPart WaitingPart => waitingPart;
 
         private void Awake()
         {
+            EnsureTriggerCollider();
             currentSpeed = startSpeed;
         }
 
@@ -56,6 +68,22 @@ namespace MySummerFactory
                 accelerationPerSecond * Time.deltaTime);
         }
 
+        private void FixedUpdate()
+        {
+            if (!parksPartsAtEnd || partWaitPoint == null || partRiders.Count == 0)
+            {
+                return;
+            }
+
+            CarPart[] movingParts = new CarPart[partRiders.Count];
+            partRiders.CopyTo(movingParts);
+
+            foreach (CarPart part in movingParts)
+            {
+                TryParkPartAtEnd(part);
+            }
+        }
+
         public void SetMovementEnabled(bool isEnabled)
         {
             movementEnabled = isEnabled;
@@ -68,9 +96,19 @@ namespace MySummerFactory
 
         private void OnValidate()
         {
+            EnsureTriggerCollider();
             startSpeed = Mathf.Max(0f, startSpeed);
             accelerationPerSecond = Mathf.Max(0f, accelerationPerSecond);
             maxSpeed = Mathf.Max(startSpeed, maxSpeed);
+        }
+
+        private void EnsureTriggerCollider()
+        {
+            BoxCollider2D conveyorCollider = GetComponent<BoxCollider2D>();
+            if (conveyorCollider != null)
+            {
+                conveyorCollider.isTrigger = true;
+            }
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -94,10 +132,6 @@ namespace MySummerFactory
                 part.RegisterConveyor(this);
             }
 
-            if (attachedBody.TryGetComponent(out CarController car) && carRiders.Add(car))
-            {
-                car.RegisterConveyor(this);
-            }
         }
 
         private void OnTriggerExit2D(Collider2D other)
@@ -113,14 +147,17 @@ namespace MySummerFactory
                 player.UnregisterConveyor(this);
             }
 
-            if (attachedBody.TryGetComponent(out CarPart part) && partRiders.Remove(part))
+            if (attachedBody.TryGetComponent(out CarPart part))
             {
-                part.UnregisterConveyor(this);
-            }
+                if (TryParkPartAtEnd(part))
+                {
+                    return;
+                }
 
-            if (attachedBody.TryGetComponent(out CarController car) && carRiders.Remove(car))
-            {
-                car.UnregisterConveyor(this);
+                if (partRiders.Remove(part))
+                {
+                    part.UnregisterConveyor(this);
+                }
             }
         }
 
@@ -142,17 +179,8 @@ namespace MySummerFactory
                 }
             }
 
-            foreach (CarController car in carRiders)
-            {
-                if (car != null)
-                {
-                    car.UnregisterConveyor(this);
-                }
-            }
-
             playerRiders.Clear();
             partRiders.Clear();
-            carRiders.Clear();
         }
 
         public void ReleasePart(CarPart part)
@@ -163,12 +191,44 @@ namespace MySummerFactory
             }
         }
 
-        public void ReleaseCar(CarController car)
+        public void ReleaseWaitingPart(CarPart part)
         {
-            if (car != null)
+            if (waitingPart == part)
             {
-                carRiders.Remove(car);
+                waitingPart = null;
             }
+        }
+
+        private bool TryParkPartAtEnd(CarPart arrivingPart)
+        {
+            if (!parksPartsAtEnd
+                || partWaitPoint == null
+                || arrivingPart == null
+                || arrivingPart.IsCarried
+                || arrivingPart.IsParkedAtConveyorEnd
+                || arrivingPart.transform.position.x < partWaitPoint.position.x + partEndOffset)
+            {
+                return false;
+            }
+
+            if (waitingPart != null)
+            {
+                CarPart previousWaitingPart = waitingPart;
+                waitingPart = null;
+
+                if (previousWaitingPart.IsWaitingAtConveyorEnd(this))
+                {
+                    Destroy(previousWaitingPart.gameObject);
+                }
+            }
+
+            if (!arrivingPart.TryParkAtConveyorEnd(this, partWaitPoint.position))
+            {
+                return false;
+            }
+
+            waitingPart = arrivingPart;
+            return true;
         }
     }
 }

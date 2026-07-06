@@ -10,8 +10,8 @@ namespace MySummerFactory
         [SerializeField]
         private CarSlot[] slots;
 
-        private readonly HashSet<ConveyorBelt> activeConveyors = new HashSet<ConveyorBelt>();
         private Rigidbody2D body;
+        private ConveyorBelt movementSpeedProvider;
 
         public bool IsActiveCar { get; private set; }
         public bool HasBeenEvaluated { get; private set; }
@@ -101,21 +101,14 @@ namespace MySummerFactory
                 return;
             }
 
-            Vector2 conveyorVelocity = Vector2.zero;
-
-            foreach (ConveyorBelt conveyor in activeConveyors)
-            {
-                if (conveyor != null && conveyor.isActiveAndEnabled)
-                {
-                    conveyorVelocity += conveyor.Velocity;
-                }
-            }
-
-            body.linearVelocity = conveyorVelocity;
+            body.linearVelocity = movementSpeedProvider != null
+                ? movementSpeedProvider.Velocity
+                : Vector2.zero;
         }
 
-        public void SetAsActiveCar()
+        public void SetAsActiveCar(ConveyorBelt speedProvider)
         {
+            movementSpeedProvider = speedProvider;
             IsActiveCar = true;
         }
 
@@ -161,39 +154,11 @@ namespace MySummerFactory
             return nearestSlot;
         }
 
-        public void RegisterConveyor(ConveyorBelt conveyor)
-        {
-            if (conveyor != null)
-            {
-                activeConveyors.Add(conveyor);
-            }
-        }
-
-        public void UnregisterConveyor(ConveyorBelt conveyor)
-        {
-            if (conveyor != null)
-            {
-                activeConveyors.Remove(conveyor);
-            }
-        }
-
         public void PrepareForExit()
         {
             IsActiveCar = false;
             body.linearVelocity = Vector2.zero;
-
-            ConveyorBelt[] conveyors = new ConveyorBelt[activeConveyors.Count];
-            activeConveyors.CopyTo(conveyors);
-
-            foreach (ConveyorBelt conveyor in conveyors)
-            {
-                if (conveyor != null)
-                {
-                    conveyor.ReleaseCar(this);
-                }
-            }
-
-            activeConveyors.Clear();
+            movementSpeedProvider = null;
         }
 
         private void InitializeSlots()
@@ -219,7 +184,7 @@ namespace MySummerFactory
                 body.linearVelocity = Vector2.zero;
             }
 
-            activeConveyors.Clear();
+            movementSpeedProvider = null;
         }
     }
 }

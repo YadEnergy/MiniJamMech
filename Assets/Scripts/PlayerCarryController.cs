@@ -17,6 +17,9 @@ namespace MySummerFactory
         [SerializeField]
         private Transform carryPoint;
 
+        [SerializeField, Min(0f)]
+        private float carriedPartScaleMultiplier = 0.5f;
+
         [SerializeField]
         private TMP_Text carriedPartText;
 
@@ -142,7 +145,8 @@ namespace MySummerFactory
                 }
             }
 
-            if (nearestPart != null && nearestPart.PickUp(carryPoint))
+            if (nearestPart != null
+                && nearestPart.PickUp(carryPoint, carriedPartScaleMultiplier))
             {
                 carriedPart = nearestPart;
                 UpdateCarriedPartText();
@@ -389,6 +393,14 @@ namespace MySummerFactory
                     ? "Carrying: None"
                     : $"Carrying: {carriedPart.PartType}";
             }
+        }
+
+        private void OnValidate()
+        {
+            pickupRadius = Mathf.Max(0f, pickupRadius);
+            installRadius = Mathf.Max(0f, installRadius);
+            carriedPartScaleMultiplier = Mathf.Max(0f, carriedPartScaleMultiplier);
+            warningDuration = Mathf.Max(0f, warningDuration);
         }
     }
 }
