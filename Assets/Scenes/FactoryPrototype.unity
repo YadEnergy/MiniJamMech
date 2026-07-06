@@ -1992,9 +1992,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MySummerFactory.ConveyorBelt
   direction: {x: 0, y: -1}
   startSpeed: 0.2
-  acceleratesOverTime: 0
-  accelerationPerSecond: 0
-  maxSpeed: 3
+  acceleratesOverTime: 1
+  accelerationPerSecond: 0.002
+  maxSpeed: 1
   parksPartsAtEnd: 0
   partWaitPoint: {fileID: 0}
   partEndOffset: 0
@@ -5122,10 +5122,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 801001}
   carConveyor: {fileID: 530004}
   playerRenderer: {fileID: 400002}
-  initialSpawnInterval: 20
-  intervalDecreaseEverySeconds: 1
-  intervalDecreaseAmount: 1
-  minimumSpawnInterval: 15
+  spawnInterval: 20
   spawnOnStart: 1
 --- !u!1 &801000
 GameObject:

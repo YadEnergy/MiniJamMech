@@ -20,29 +20,17 @@ namespace MySummerFactory
 
         [Header("Spawn Timing")]
         [SerializeField, Min(0.1f)]
-        private float initialSpawnInterval = 20f;
-
-        [SerializeField, Min(0.1f)]
-        private float intervalDecreaseEverySeconds = 60f;
-
-        [SerializeField, Min(0f)]
-        private float intervalDecreaseAmount = 1f;
-
-        [SerializeField, Min(0.1f)]
-        private float minimumSpawnInterval = 10f;
+        private float spawnInterval = 20f;
 
         [SerializeField]
         private bool spawnOnStart = true;
 
         private readonly HashSet<CarController> activeCars = new HashSet<CarController>();
-        private float currentSpawnInterval;
-        private float elapsedGameTime;
-        private float nextIntervalDecreaseTime;
         private float timeSinceLastSpawn;
         private bool spawningEnabled = true;
 
         public int ActiveCarCount => activeCars.Count;
-        public float CurrentSpawnInterval => currentSpawnInterval;
+        public float SpawnInterval => spawnInterval;
 
         private void Awake()
         {
@@ -68,11 +56,8 @@ namespace MySummerFactory
                 return;
             }
 
-            elapsedGameTime += Time.deltaTime;
-            UpdateSpawnInterval();
-
             timeSinceLastSpawn += Time.deltaTime;
-            if (timeSinceLastSpawn < currentSpawnInterval)
+            if (timeSinceLastSpawn < spawnInterval)
             {
                 return;
             }
@@ -133,36 +118,15 @@ namespace MySummerFactory
             sortingController?.Initialize(playerRenderer);
         }
 
-        private void UpdateSpawnInterval()
-        {
-            while (elapsedGameTime >= nextIntervalDecreaseTime)
-            {
-                currentSpawnInterval = Mathf.Max(
-                    minimumSpawnInterval,
-                    currentSpawnInterval - intervalDecreaseAmount);
-
-                nextIntervalDecreaseTime += intervalDecreaseEverySeconds;
-            }
-        }
-
         private void ResetSpawnSchedule()
         {
-            currentSpawnInterval = initialSpawnInterval;
-            elapsedGameTime = 0f;
-            nextIntervalDecreaseTime = intervalDecreaseEverySeconds;
             timeSinceLastSpawn = 0f;
             spawningEnabled = true;
         }
 
         private void OnValidate()
         {
-            initialSpawnInterval = Mathf.Max(0.1f, initialSpawnInterval);
-            intervalDecreaseEverySeconds = Mathf.Max(0.1f, intervalDecreaseEverySeconds);
-            intervalDecreaseAmount = Mathf.Max(0f, intervalDecreaseAmount);
-            minimumSpawnInterval = Mathf.Clamp(
-                minimumSpawnInterval,
-                0.1f,
-                initialSpawnInterval);
+            spawnInterval = Mathf.Max(0.1f, spawnInterval);
         }
     }
 }

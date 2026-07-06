@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace MySummerFactory
 {
+    [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class PlayerFootstepAudio : MonoBehaviour
     {
@@ -11,29 +12,54 @@ namespace MySummerFactory
         [SerializeField]
         private GameManager gameManager;
 
-        private float nextFootstepTime;
+        private float footstepTimer;
+        private bool wasMovingLastFrame;
 
         private void Update()
         {
             GameAudioManager audioManager = GameAudioManager.Instance;
-            if (audioManager == null
-                || playerController == null
-                || !playerController.CanMove
-                || playerController.MoveInput.sqrMagnitude <= 0.01f
-                || PauseMenuController.IsPaused
-                || (gameManager != null && gameManager.IsGameOver))
+            bool isMoving = audioManager != null
+                && playerController != null
+                && playerController.CanMove
+                && playerController.MoveInput.sqrMagnitude > 0.01f
+                && !PauseMenuController.IsPaused
+                && (gameManager == null || !gameManager.IsGameOver);
+
+            if (!isMoving)
             {
-                nextFootstepTime = Time.time;
+                if (wasMovingLastFrame)
+                {
+                    audioManager?.StopFootsteps();
+                }
+
+                wasMovingLastFrame = false;
+                footstepTimer = 0f;
                 return;
             }
 
-            if (Time.time < nextFootstepTime)
+            if (!wasMovingLastFrame)
+            {
+                audioManager.PlayFootstep();
+                wasMovingLastFrame = true;
+                footstepTimer = audioManager.FootstepInterval;
+                return;
+            }
+
+            footstepTimer -= Time.deltaTime;
+            if (footstepTimer > 0f)
             {
                 return;
             }
 
             audioManager.PlayFootstep();
-            nextFootstepTime = Time.time + audioManager.FootstepInterval;
+            footstepTimer = audioManager.FootstepInterval;
+        }
+
+        private void OnDisable()
+        {
+            GameAudioManager.Instance?.StopFootsteps();
+            wasMovingLastFrame = false;
+            footstepTimer = 0f;
         }
     }
 }

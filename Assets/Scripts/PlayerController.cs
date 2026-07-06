@@ -94,6 +94,7 @@ namespace MySummerFactory
             {
                 moveInput = Vector2.zero;
                 body.linearVelocity = Vector2.zero;
+                GameAudioManager.Instance?.StopFootsteps();
             }
         }
 
@@ -105,6 +106,7 @@ namespace MySummerFactory
             {
                 moveInput = Vector2.zero;
                 body.linearVelocity = Vector2.zero;
+                GameAudioManager.Instance?.StopFootsteps();
             }
         }
 

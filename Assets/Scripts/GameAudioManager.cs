@@ -92,6 +92,7 @@ namespace MySummerFactory
             DontDestroyOnLoad(gameObject);
             ResolveAudioSources();
             ConfigureAudioSources();
+            PreloadShortSfx();
             StartAmbienceIfAvailable();
         }
 
@@ -153,6 +154,14 @@ namespace MySummerFactory
 
             footstepSource.pitch = Random.Range(footstepPitchMin, footstepPitchMax);
             footstepSource.PlayOneShot(clip, footstepVolume);
+        }
+
+        public void StopFootsteps()
+        {
+            if (footstepSource != null && footstepSource.isPlaying)
+            {
+                footstepSource.Stop();
+            }
         }
 
         private void PlayGeneralSfx(AudioClip clip)
@@ -279,8 +288,39 @@ namespace MySummerFactory
                 footstepClips = duplicate.footstepClips;
             }
 
+            PreloadShortSfx();
             ConfigureAudioSources();
             StartAmbienceIfAvailable();
+        }
+
+        private void PreloadShortSfx()
+        {
+            LoadClip(pickupPartClip);
+            LoadClip(installPartClip);
+            LoadClip(throwPartClip);
+            LoadClip(wheelPumpActionClip);
+            LoadClip(doorAlignActionClip);
+            LoadClip(trunkSequenceCorrectClip);
+            LoadClip(trunkSequenceWrongClip);
+            LoadClip(hoodTimingPressClip);
+
+            if (footstepClips == null)
+            {
+                return;
+            }
+
+            foreach (AudioClip clip in footstepClips)
+            {
+                LoadClip(clip);
+            }
+        }
+
+        private static void LoadClip(AudioClip clip)
+        {
+            if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+            {
+                clip.LoadAudioData();
+            }
         }
 
         private void OnDestroy()
