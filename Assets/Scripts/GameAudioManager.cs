@@ -6,6 +6,9 @@ namespace MySummerFactory
     [DisallowMultipleComponent]
     public sealed class GameAudioManager : MonoBehaviour
     {
+        public const string MusicEnabledKey = "MusicEnabled";
+        public const string SoundsEnabledKey = "SoundsEnabled";
+
         public static GameAudioManager Instance { get; private set; }
 
         [Header("Audio Sources")]
@@ -78,6 +81,11 @@ namespace MySummerFactory
         private bool enableAudio = true;
 
         public float FootstepInterval => footstepInterval;
+        public bool IsMusicEnabled => musicEnabled;
+        public bool IsSoundsEnabled => soundsEnabled;
+
+        private bool musicEnabled = true;
+        private bool soundsEnabled = true;
 
         private void Awake()
         {
@@ -90,10 +98,16 @@ namespace MySummerFactory
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            LoadAudioSettings();
             ResolveAudioSources();
             ConfigureAudioSources();
             PreloadShortSfx();
-            StartAmbienceIfAvailable();
+            ApplyAudioSettings();
+        }
+
+        private void Update()
+        {
+            EnsureAmbiencePlaying();
         }
 
         public void PlayPickupPart()
@@ -139,6 +153,7 @@ namespace MySummerFactory
         public void PlayFootstep()
         {
             if (!enableAudio
+                || !soundsEnabled
                 || footstepSource == null
                 || footstepClips == null
                 || footstepClips.Length == 0)
@@ -164,6 +179,72 @@ namespace MySummerFactory
             }
         }
 
+        public void PlaySFX(AudioClip clip, float volume = 1f)
+        {
+            PlayOneShot(sfxSource, clip, volume);
+        }
+
+        public void SetMusicEnabled(bool enabled)
+        {
+            musicEnabled = enabled;
+            SaveAudioSetting(MusicEnabledKey, enabled);
+
+            if (!enabled)
+            {
+                if (ambienceSource != null)
+                {
+                    ambienceSource.Stop();
+                }
+
+                return;
+            }
+
+            EnsureAmbiencePlaying();
+        }
+
+        public void SetSoundsEnabled(bool enabled)
+        {
+            soundsEnabled = enabled;
+            SaveAudioSetting(SoundsEnabledKey, enabled);
+
+            if (enabled)
+            {
+                return;
+            }
+
+            if (sfxSource != null)
+            {
+                sfxSource.Stop();
+            }
+
+            StopFootsteps();
+        }
+
+        public void ApplyAudioSettings()
+        {
+            if (soundsEnabled == false)
+            {
+                if (sfxSource != null)
+                {
+                    sfxSource.Stop();
+                }
+
+                StopFootsteps();
+            }
+
+            if (!musicEnabled)
+            {
+                if (ambienceSource != null)
+                {
+                    ambienceSource.Stop();
+                }
+
+                return;
+            }
+
+            EnsureAmbiencePlaying();
+        }
+
         private void PlayGeneralSfx(AudioClip clip)
         {
             PlayOneShot(sfxSource, clip, sfxVolume);
@@ -176,7 +257,7 @@ namespace MySummerFactory
 
         private void PlayOneShot(AudioSource source, AudioClip clip, float volume)
         {
-            if (!enableAudio || source == null || clip == null)
+            if (!enableAudio || !soundsEnabled || source == null || clip == null)
             {
                 return;
             }
@@ -209,15 +290,34 @@ namespace MySummerFactory
                 ambienceSource = sources[0];
             }
 
-            if (sfxSource == null && sources.Length > 1)
+            if ((sfxSource == null || sfxSource == ambienceSource) && sources.Length > 1)
             {
-                sfxSource = sources[1];
+                sfxSource = FindUnusedSource(sources, ambienceSource, null);
             }
 
-            if (footstepSource == null && sources.Length > 2)
+            if ((footstepSource == null
+                    || footstepSource == ambienceSource
+                    || footstepSource == sfxSource)
+                && sources.Length > 2)
             {
-                footstepSource = sources[2];
+                footstepSource = FindUnusedSource(sources, ambienceSource, sfxSource);
             }
+        }
+
+        private static AudioSource FindUnusedSource(
+            AudioSource[] sources,
+            AudioSource firstUsed,
+            AudioSource secondUsed)
+        {
+            foreach (AudioSource source in sources)
+            {
+                if (source != null && source != firstUsed && source != secondUsed)
+                {
+                    return source;
+                }
+            }
+
+            return null;
         }
 
         private void ConfigureAudioSources()
@@ -245,9 +345,12 @@ namespace MySummerFactory
             source.loop = false;
         }
 
-        private void StartAmbienceIfAvailable()
+        public void EnsureAmbiencePlaying()
         {
-            if (!enableAudio || ambienceSource == null || factoryAmbienceLoop == null)
+            if (!enableAudio
+                || !musicEnabled
+                || ambienceSource == null
+                || factoryAmbienceLoop == null)
             {
                 return;
             }
@@ -290,7 +393,19 @@ namespace MySummerFactory
 
             PreloadShortSfx();
             ConfigureAudioSources();
-            StartAmbienceIfAvailable();
+            ApplyAudioSettings();
+        }
+
+        private void LoadAudioSettings()
+        {
+            musicEnabled = PlayerPrefs.GetInt(MusicEnabledKey, 1) != 0;
+            soundsEnabled = PlayerPrefs.GetInt(SoundsEnabledKey, 1) != 0;
+        }
+
+        private static void SaveAudioSetting(string key, bool enabled)
+        {
+            PlayerPrefs.SetInt(key, enabled ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         private void PreloadShortSfx()
@@ -350,7 +465,7 @@ namespace MySummerFactory
             if (Application.isPlaying && Instance == this)
             {
                 ConfigureAudioSources();
-                StartAmbienceIfAvailable();
+                ApplyAudioSettings();
             }
         }
     }

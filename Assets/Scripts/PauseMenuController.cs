@@ -30,6 +30,9 @@ namespace MySummerFactory
         private Button mainMenuButton;
 
         [SerializeField]
+        private AudioSettingsPopup settingsPopup;
+
+        [SerializeField]
         private CanvasGroup[] buttonCanvasGroups;
 
         [Header("Gameplay")]
@@ -73,7 +76,18 @@ namespace MySummerFactory
             }
 
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || isTransitioning)
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            if (settingsPopup != null && settingsPopup.IsOpen)
+            {
+                settingsPopup.Close();
+                return;
+            }
+
+            if (isTransitioning)
             {
                 return;
             }
@@ -197,14 +211,18 @@ namespace MySummerFactory
             }
         }
 
-        public void ShowSettingsPlaceholder()
+        public void OpenSettings()
         {
-            Debug.Log("Settings are not implemented yet");
+            if (IsPaused && !isTransitioning)
+            {
+                settingsPopup?.Open();
+            }
         }
 
         public void ReturnToMainMenu()
         {
             KillTweens();
+            settingsPopup?.Close();
             IsPaused = false;
             isTransitioning = false;
             Time.timeScale = 1f;
@@ -221,8 +239,8 @@ namespace MySummerFactory
 
             if (settingsButton != null)
             {
-                settingsButton.onClick.RemoveListener(ShowSettingsPlaceholder);
-                settingsButton.onClick.AddListener(ShowSettingsPlaceholder);
+                settingsButton.onClick.RemoveListener(OpenSettings);
+                settingsButton.onClick.AddListener(OpenSettings);
             }
 
             if (mainMenuButton != null)
@@ -291,6 +309,7 @@ namespace MySummerFactory
         private void HideImmediately()
         {
             KillTweens();
+            settingsPopup?.Close();
             IsPaused = false;
             isTransitioning = false;
 

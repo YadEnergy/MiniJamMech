@@ -29,6 +29,9 @@ namespace MySummerFactory
         private Button quitGameButton;
 
         [SerializeField]
+        private AudioSettingsPopup settingsPopup;
+
+        [SerializeField]
         private CanvasGroup[] buttonCanvasGroups;
 
         [Header("UI Input")]
@@ -74,15 +77,27 @@ namespace MySummerFactory
             }
         }
 
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (settingsPopup != null
+                && settingsPopup.IsOpen
+                && keyboard != null
+                && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                settingsPopup.Close();
+            }
+        }
+
         public void StartGame()
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("FactoryPrototype");
         }
 
-        public void ShowSettingsPlaceholder()
+        public void OpenSettings()
         {
-            Debug.Log("Settings are not implemented yet");
+            settingsPopup?.Open();
         }
 
         public void QuitGame()
@@ -104,8 +119,8 @@ namespace MySummerFactory
 
             if (settingsButton != null)
             {
-                settingsButton.onClick.RemoveListener(ShowSettingsPlaceholder);
-                settingsButton.onClick.AddListener(ShowSettingsPlaceholder);
+                settingsButton.onClick.RemoveListener(OpenSettings);
+                settingsButton.onClick.AddListener(OpenSettings);
             }
 
             if (quitGameButton != null)
